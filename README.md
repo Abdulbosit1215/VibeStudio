@@ -70,23 +70,35 @@ Open **http://127.0.0.1:4177**. Then, in your agent's chat, type `/design` with 
 ## How it works
 
 ### Website editor
+
+<p align="center"><img src=".github/assets/screenshots/website-editor.png" width="880" alt="The website editor with the Relay headline selected: the quick-edit bar above it, the code peek card and the Customize drawer on the right"></p>
+
 - **Your whole site, live.** Opens a project folder or proxies a running dev server on the same origin, with hot reload, cookies and POST requests passed through. Desktop, tablet and phone previews.
 - **Point and inspect.** Hover any element for a plain label (`Button`, `Card`, `Navigation`), spacing guides and an optional HTML and styles card.
 - **Edit in place.** A quick bar for fill, text, size and weight; a colour studio with page colours, palettes, gradients and an eyedropper; a drawer for fonts, corners, shadows, borders, spacing and opacity. Undo and redo with `Ctrl+Z` and `Ctrl+Shift+Z`.
 - **Save to code.** Patches `:root` variables, writes `vibestudio.overrides.css`, applies unambiguous text edits with backups in `.vibestudio/backups/`, and records the diffs for your agent.
 
 ### Video and audio editor
+
+<p align="center"><img src=".github/assets/screenshots/video-editor.png" width="880" alt="The video editor playing the VibeStudio logo animation, with the media bin, clip settings and a multi-track timeline"></p>
+
 - **Imports** HyperFrames and `edl.json` projects, or any folder of video, images and audio.
 - **Multi-track timeline** with video, overlay, title and three audio tracks, snapping, trim, razor split (`C`), speed, transforms and text overlays.
 - **Mixer** with waveforms, mute, solo, gain, pan, fades and a master meter.
 - **Saves back** to `edl.json`, HyperFrames `index.html` and `.vibestudio/timeline.json`, and writes FFmpeg render scripts.
 
 ### Show My Agent
+
+<p align="center"><img src=".github/assets/screenshots/show-my-agent.png" width="880" alt="A red box drawn around the Start free button with the Box tool, ready to send with Show My Agent"></p>
+
 - Draw pins, boxes or arrows on a page or a paused video frame, then click **Show My Agent**.
 - VibeStudio saves an annotated PNG with selectors, computed styles, source hints and diffs (or timecode, frame and active layers for video) to the MCP queue, and copies a brief to your clipboard.
 - When the agent resolves the feedback or highlights an element, the open studio updates live.
 
 ### Store and free AI
+
+<p align="center"><img src=".github/assets/screenshots/store.png" width="880" alt="The Brand style studio in the Store: style presets you can try live on your site or send to your agent"></p>
+
 - **Store:** 84 brand design systems, interactive component demos, master prompts, agent skills, 2,193 Fontsource fonts, Tweakcn colour schemes, Iconify icons, section blueprints, backgrounds and CSS effects. Try one on your site, or send it to your agent. Every item shows its licence and source.
 - **Free AI co-pilot and image generator** (`Ctrl+J`): works without a key through Pollinations, and detects a local OmniRoute or Ollama, or OpenRouter free models. Generated images land in `<project>/assets/ai-generated/`.
 - **Project switcher** (`Ctrl+K`): folder browser, recent projects and running localhost servers.
