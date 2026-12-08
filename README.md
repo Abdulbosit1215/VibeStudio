@@ -1,4 +1,6 @@
-# VibeStudio
+<h1 align="center">
+  <img src=".github/assets/vibestudio-logo.svg" alt="VibeStudio" width="560">
+</h1>
 
 **VibeStudio** is a local visual studio, creative upgrade store, free AI co-pilot, and universal MCP feedback bridge built for **anyone vibecoding websites, web apps, interactive experiences, or videos** — even without knowing how to code.
 
