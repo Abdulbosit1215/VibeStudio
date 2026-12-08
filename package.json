@@ -53,5 +53,13 @@
     "typescript": "^5.8.3",
     "vite": "^6.3.5",
     "vite-plugin-singlefile": "^2.3.4"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Abdulbosit1215/VibeStudio.git"
+  },
+  "homepage": "https://github.com/Abdulbosit1215/VibeStudio#readme",
+  "bugs": {
+    "url": "https://github.com/Abdulbosit1215/VibeStudio/issues"
   }
 }
