@@ -634,17 +634,17 @@ export function getLiveCssEffects(): LiveCssEffectItem[] {
       category: 'surface',
       description: 'Layered radial mesh gradient backdrop ideal for hero banners and featured callouts.',
       previewStyle: {
-        background: 'radial-gradient(at 15% 20%, rgba(59,130,246,0.45) 0px, transparent 55%), radial-gradient(at 85% 80%, rgba(168,85,247,0.4) 0px, transparent 55%), #0c1020',
+        background: 'radial-gradient(at 15% 20%, rgba(59,130,246,0.45) 0px, transparent 55%), radial-gradient(at 85% 80%, rgba(14,165,233,0.4) 0px, transparent 55%), #0c1020',
         borderRadius: '16px',
         border: '1px solid rgba(255,255,255,0.12)',
         color: '#f8fafc',
       },
       applyStyles: {
-        backgroundImage: 'radial-gradient(at 15% 20%, rgba(59,130,246,0.42) 0px, transparent 55%), radial-gradient(at 85% 80%, rgba(168,85,247,0.38) 0px, transparent 55%)',
+        backgroundImage: 'radial-gradient(at 15% 20%, rgba(59,130,246,0.42) 0px, transparent 55%), radial-gradient(at 85% 80%, rgba(14,165,233,0.38) 0px, transparent 55%)',
         backgroundColor: '#0c1020',
         borderRadius: '16px',
       },
-      cssSnippet: `background-color: #0c1020;\nbackground-image: radial-gradient(at 15% 20%, rgba(59,130,246,0.42), transparent 55%), radial-gradient(at 85% 80%, rgba(168,85,247,0.38), transparent 55%);`,
+      cssSnippet: `background-color: #0c1020;\nbackground-image: radial-gradient(at 15% 20%, rgba(59,130,246,0.42), transparent 55%), radial-gradient(at 85% 80%, rgba(14,165,233,0.38), transparent 55%);`,
     },
     {
       id: 'editorial-headline',

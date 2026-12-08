@@ -292,14 +292,14 @@ export const AgentInboxView: React.FC<AgentInboxProps> = ({
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div>
             <h2 style={{ fontSize: 17, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 8 }}>
-              <Inbox size={18} color="currentColor" /> Agent Feedback Queue (MCP + Clipboard)
+              <Inbox size={18} color="currentColor" /> Agent inbox
             </h2>
             <p style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 3 }}>
-              Every item here is live-accessible to Antigravity, Claude Code, Codex, OpenCode, and Cursor via{' '}
+              Notes you pinned for your coding agent. Connected agents read them with{' '}
               <code className="vs-mono" style={{ color: 'var(--accent-text)' }}>
                 vibestudio_get_feedback
               </code>
-              , or copy any prompt in 1 click for web Claude.
+              ; for a chat in the browser, copy a note and paste it.
             </p>
           </div>
           <div className="vs-segmented">
@@ -366,7 +366,7 @@ export const AgentInboxView: React.FC<AgentInboxProps> = ({
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 7, flexWrap: 'wrap' }}>
                     <span className={`vs-badge ${item.status === 'resolved' ? 'resolved' : 'open'}`}>
-                      {item.status.toUpperCase()}
+                      {item.status.charAt(0).toUpperCase() + item.status.slice(1)}
                     </span>
                     <span className="vs-badge">{item.workspace === 'web' ? 'Web' : 'Video'}</span>
                     <span className="vs-badge">{item.category}</span>

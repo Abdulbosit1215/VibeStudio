@@ -28,6 +28,7 @@ import type {
   SpecData,
 } from '../../../shared/store-types';
 import { CATALOG_ITEM_TYPES } from '../../../shared/store-types';
+import { blueprintVars, withBlueprintColor } from '../../lib/blueprintColor';
 import {
   backgroundSiteCss,
   brandSiteCss,
@@ -455,8 +456,8 @@ export const BrandStudio: React.FC<{ a: StoreActions }> = ({ a }) => {
 /* Color schemes                                                         */
 /* ------------------------------------------------------------------ */
 const BLANK_SCHEME: SchemeData = {
-  light: { bg: '#ffffff', surface: '#f5f5f7', text: '#16161a', muted: '#6e6e78', primary: '#4f46e5', accent: '#0ea5e9', border: '#e2e2e8' },
-  dark: { bg: '#0f0f13', surface: '#1a1a20', text: '#f2f2f5', muted: '#9a9aa6', primary: '#818cf8', accent: '#38bdf8', border: '#2a2a33' },
+  light: { bg: '#ffffff', surface: '#f5f5f7', text: '#16161a', muted: '#6e6e78', primary: '#2563eb', accent: '#0ea5e9', border: '#e2e2e8' },
+  dark: { bg: '#0f0f13', surface: '#1a1a20', text: '#f2f2f5', muted: '#9a9aa6', primary: '#60a5fa', accent: '#38bdf8', border: '#2a2a33' },
 };
 const schemeNote = (title: string, s: SchemeData) =>
   `Apply the “${title}” color scheme with both modes. Light: ${JSON.stringify(s.light)}. Dark: ${JSON.stringify(s.dark)}. Wire them to CSS variables switched by prefers-color-scheme and a [data-theme] attribute, and keep text contrast at WCAG AA or better.`;
@@ -588,7 +589,7 @@ export const SchemeGallery: React.FC<{ a: StoreActions }> = ({ a }) => {
 const BG_KINDS: BackgroundKind[] = ['gradient', 'mesh', 'pattern', 'noise', 'layered', 'aurora'];
 const BLANK_BG: BackgroundData = {
   kind: 'mesh',
-  css: 'radial-gradient(at 20% 20%, #a78bfa 0, transparent 50%), radial-gradient(at 80% 30%, #38bdf8 0, transparent 50%), radial-gradient(at 50% 90%, #f472b6 0, transparent 50%), #0f0f17',
+  css: 'radial-gradient(at 20% 20%, #3b82f6 0, transparent 50%), radial-gradient(at 80% 30%, #38bdf8 0, transparent 50%), radial-gradient(at 50% 90%, #f472b6 0, transparent 50%), #0f0f17',
   base: '#0f0f17',
   dark: true,
 };
@@ -621,7 +622,7 @@ function buildBackground(kind: BackgroundKind, c1: string, c2: string, c3: strin
 const BackgroundEditor: React.FC<{ a: StoreActions; base: CatalogItem | null; onClose: () => void }> = ({ a, base, onClose }) => {
   const [draft, setDraft] = useState<Partial<CatalogItem>>(() => draftFrom(base, 'background', BLANK_BG, 'My background'));
   const bg = { ...BLANK_BG, ...(draft.data as Partial<BackgroundData>) };
-  const [cols, setCols] = useState({ c1: '#a78bfa', c2: '#38bdf8', c3: '#f472b6', angle: 135 });
+  const [cols, setCols] = useState({ c1: '#3b82f6', c2: '#38bdf8', c3: '#f472b6', angle: 135 });
   const [advanced, setAdvanced] = useState(!!base);
   const setBg = (p: Partial<BackgroundData>) => setDraft((d) => ({ ...d, data: { ...bg, ...p } }));
   const rebuild = (kind = bg.kind, c = cols, baseColor = bg.base) => setBg({ kind, base: baseColor, ...buildBackground(kind, c.c1, c.c2, c.c3, baseColor, c.angle), ...(kind !== 'pattern' && kind !== 'layered' ? { size: undefined } : {}) });
@@ -788,7 +789,11 @@ export const SpecGallery: React.FC<{
   title: string;
   sub: string;
   newType: CatalogItemType;
-}> = ({ a, types, title, sub, newType }) => {
+  /** Section colour for blueprint demos and briefs. */
+  demoAccent?: string;
+  /** Shown under the heading, above the search. */
+  toolbar?: React.ReactNode;
+}> = ({ a, types, title, sub, newType, demoAccent, toolbar }) => {
   const [q, setQ] = useState('');
   const [filter, setFilter] = useState('all');
   const [editing, setEditing] = useState<CatalogItem | null | undefined>(undefined);
@@ -809,6 +814,7 @@ export const SpecGallery: React.FC<{
           <Plus size={13} /> New
         </button>
       </SectionHead>
+      {toolbar}
       <FilterBar
         query={q}
         setQuery={setQ}
@@ -826,6 +832,7 @@ export const SpecGallery: React.FC<{
         {list.map((item) => {
           const d = item.data as unknown as SpecData & { linkOnly?: boolean; url?: string; repoUrl?: string };
           const ref = item.id.startsWith('res:');
+          const brief = d.promptSpec && demoAccent ? withBlueprintColor(d.promptSpec, demoAccent) : d.promptSpec;
           return (
             <article key={item.id} className="st-card">
               {ref ? (
@@ -834,7 +841,7 @@ export const SpecGallery: React.FC<{
                   <span>{item.attribution?.split(' · ')[0]}</span>
                 </div>
               ) : (
-                <div className="st-demo">
+                <div className="st-demo" style={demoAccent ? blueprintVars(demoAccent) : undefined}>
                   <LiveDemo demo={d.demo} />
                 </div>
               )}
@@ -848,12 +855,12 @@ export const SpecGallery: React.FC<{
                 <License item={item} />
                 <div className="st-actions">
                   {d.promptSpec && !d.linkOnly && (
-                    <button type="button" className="st-btn sm" onClick={() => a.onSendToAgent(item.title, d.promptSpec)}>
+                    <button type="button" className="st-btn sm" onClick={() => a.onSendToAgent(item.title, brief)}>
                       <Send size={12} /> Send to agent
                     </button>
                   )}
                   {d.promptSpec && (
-                    <button type="button" className="st-btn sm" onClick={() => copyText(d.promptSpec, a.onToast, 'Copied brief')}>
+                    <button type="button" className="st-btn sm" onClick={() => copyText(brief, a.onToast, 'Copied brief')}>
                       <Copy size={12} /> Brief
                     </button>
                   )}

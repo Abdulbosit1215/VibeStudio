@@ -19,11 +19,12 @@
   --text-primary: #f3f3f5;
   --text-secondary: #a4a4ad;
   --text-muted: #70707a;
-  /* Studio violet — the one accent used across the app. */
-  --accent-rgb: 124 108 255;
-  --accent-primary: rgb(var(--accent-rgb));
-  --accent-primary-hover: #6b5af2;
-  --accent-text: #b7adff;
+  /* Studio blue, from the VS logo: #3B82F6 for tints, rings and highlights; the logo's cobalt
+     #2563EB under white button text (5.2:1); #60A5FA for accent text on dark (7:1). */
+  --accent-rgb: 59 130 246;
+  --accent-primary: #2563eb;
+  --accent-primary-hover: #1d4ed8;
+  --accent-text: #60a5fa;
   --on-accent: #ffffff;
   --accent-soft: rgb(var(--accent-rgb) / 0.16);
   --accent-action: #e11d48;
@@ -31,6 +32,7 @@
   --accent-success: #22c55e;
   --accent-success-text: #4ade80;
   --accent-warn: #f59e0b;
+  --kind-video-text: #fbbf24;
   --shadow-float: 0 16px 44px rgba(0, 0, 0, 0.55), 0 2px 8px rgba(0, 0, 0, 0.35);
   --shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.4);
   --radius-sm: 6px;
@@ -56,13 +58,15 @@
   --text-primary: #18181c;
   --text-secondary: #55555f;
   --text-muted: #8a8a94;
-  --accent-rgb: 98 78 240;
-  --accent-primary-hover: #5140dc;
-  --accent-text: #5140dc;
+  --accent-rgb: 37 99 235;
+  --accent-primary: #2563eb;
+  --accent-primary-hover: #1d4ed8;
+  --accent-text: #1d4ed8;
   --on-accent: #ffffff;
   --accent-soft: rgb(var(--accent-rgb) / 0.1);
   --accent-success: #16a34a;
   --accent-success-text: #15803d;
+  --kind-video-text: #b45309;
   --shadow-float: 0 16px 44px rgba(20, 20, 40, 0.14), 0 2px 8px rgba(20, 20, 40, 0.08);
   --shadow-soft: 0 1px 2px rgba(20, 20, 40, 0.1);
 }
@@ -1600,8 +1604,8 @@ input[type='range']::-webkit-slider-thumb:hover {
 }
 
 .vs-folder-icon.video {
-  background: rgba(168, 85, 247, 0.16);
-  color: #c084fc;
+  background: rgb(245 158 11 / 0.16);
+  color: var(--kind-video-text);
 }
 
 .vs-folder-icon.hybrid {
@@ -1630,8 +1634,8 @@ input[type='range']::-webkit-slider-thumb:hover {
 }
 
 .vs-kind-badge.video {
-  background: rgba(168, 85, 247, 0.15);
-  color: #d8b4fe;
+  background: rgb(245 158 11 / 0.15);
+  color: var(--kind-video-text);
 }
 
 .vs-kind-badge.hybrid {
@@ -1902,9 +1906,17 @@ textarea:focus-visible,
   border-bottom: 1px solid var(--border-subtle);
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  gap: 16px;
+  gap: clamp(6px, 1.6vw, 16px);
+  padding-inline: clamp(8px, 1.4vw, 14px) clamp(8px, 1.2vw, 12px);
 }
 .vs-topbar-left { justify-self: start; gap: 10px; }
+/* Let the left side give way to the workspace tabs at any width: the project name truncates first. */
+.vs-topbar-left { min-width: 0; max-width: 100%; }
+.vs-topbar-left .vs-project-pill { min-width: 0; flex-shrink: 1; }
+.vs-topbar-left .vs-project-pill-name { min-width: 0; flex-shrink: 1; }
+.vs-topbar-left .vs-project-pill-kind,
+.vs-topbar-left .vs-project-pill-chevron,
+.vs-topbar-left .vs-project-pill-icon { flex-shrink: 0; }
 .vs-topbar-center { justify-self: center; }
 .vs-topbar-right { justify-self: end; gap: 6px; }
 
@@ -1948,7 +1960,7 @@ textarea:focus-visible,
   background: var(--accent-soft);
 }
 .vs-project-pill-icon.kind-live { color: var(--accent-success-text); background: rgb(34 197 94 / 0.14); }
-.vs-project-pill-icon.kind-video { color: #c084fc; background: rgb(192 132 252 / 0.15); }
+.vs-project-pill-icon.kind-video { color: var(--kind-video-text); background: rgb(245 158 11 / 0.15); }
 .vs-project-pill-name { font-size: 13px; max-width: 200px; }
 .vs-project-pill-kind {
   font-size: 10.5px;
@@ -2158,14 +2170,20 @@ textarea:focus-visible,
 
 /* ============================================================
    v0.5 REFINEMENT — calmer controls, one accent.
-   Neutral by default; violet only for focus, selection and the
-   single main action on a screen. No red or green buttons.
+   Neutral by default; the logo blue only for focus, selection and
+   the single main action on a screen. No red or green buttons.
    ============================================================ */
 :root,
 :root[data-theme='dark'],
 :root[data-theme='light'] {
   --accent-action: var(--accent-primary);
   --accent-action-hover: var(--accent-primary-hover);
+}
+
+/* Browser parts follow the palette too: text caret and native checkboxes, radios and ranges. */
+:root {
+  caret-color: var(--accent-primary);
+  accent-color: var(--accent-primary);
 }
 
 .vs-btn {
@@ -2375,3 +2393,8 @@ textarea:focus-visible,
 }
 .vs-tl-playhead { width: 1px; background: var(--text-primary); }
 .vs-tl-playhead-cap { background: var(--text-primary); left: -5px; width: 11px; height: 11px; }
+
+/* Top bar spacing scales with the window instead of stepping, so the three groups never overlap. */
+.vs-topbar { gap: clamp(6px, 1.6vw, 16px); }
+.vs-nav-btn { padding-inline: clamp(6px, 1.8vw, 14px); }
+.vs-topbar-right { gap: clamp(2px, 0.6vw, 6px); }

@@ -1046,7 +1046,7 @@ html, body {
     previewStyle: {
       backgroundColor: '#090d16',
       backgroundImage:
-        'radial-gradient(at 14% 18%, rgba(37, 99, 235, 0.42) 0px, transparent 54%), radial-gradient(at 84% 24%, rgba(16, 185, 129, 0.24) 0px, transparent 52%), radial-gradient(at 60% 88%, rgba(99, 102, 241, 0.34) 0px, transparent 55%)',
+        'radial-gradient(at 14% 18%, rgba(37, 99, 235, 0.42) 0px, transparent 54%), radial-gradient(at 84% 24%, rgba(16, 185, 129, 0.24) 0px, transparent 52%), radial-gradient(at 60% 88%, rgba(59, 130, 246, 0.34) 0px, transparent 55%)',
     },
     siteCssText: `/* VibeStudio Live Surface: Obsidian Aurora Mesh */
 html, body {
@@ -1054,7 +1054,7 @@ html, body {
   background-image:
     radial-gradient(at 14% 14%, rgba(37, 99, 235, 0.34) 0px, transparent 54%),
     radial-gradient(at 86% 22%, rgba(16, 185, 129, 0.18) 0px, transparent 50%),
-    radial-gradient(at 58% 88%, rgba(99, 102, 241, 0.28) 0px, transparent 56%) !important;
+    radial-gradient(at 58% 88%, rgba(59, 130, 246, 0.28) 0px, transparent 56%) !important;
   background-attachment: fixed !important;
   color: #f8fafc !important;
 }`,

@@ -306,7 +306,7 @@ const DockDemo: React.FC = () => {
   const items = [
     { icon: Compass, label: 'Explore', color: '#3b82f6' },
     { icon: Layers, label: 'Layers', color: '#10b981' },
-    { icon: Sparkles, label: 'Effects', color: '#8b5cf6' },
+    { icon: Sparkles, label: 'Effects', color: '#f97316' },
     { icon: Terminal, label: 'Code', color: '#f59e0b' },
     { icon: Sliders, label: 'Tune', color: '#ec4899' },
   ];

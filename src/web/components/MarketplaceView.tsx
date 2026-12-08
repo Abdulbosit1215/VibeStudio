@@ -51,6 +51,8 @@ import {
   InteractiveDemoPreview,
   inferDemoType,
 } from './InteractiveDemoPreview';
+import { BlueprintColorBar } from './store/BlueprintColor';
+import { useBlueprintColor, withBlueprintColor } from '../lib/blueprintColor';
 
 /* ============================================================
    DATA INTERFACES (Existing /api/market/* + New store-extras.ts)
@@ -749,6 +751,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
 
   const [specialists, setSpecialists] = useState<SpecialistLibraryItem[]>([]);
   const [blueprints, setBlueprints] = useState<SectionBlueprintItem[]>([]);
+  const [bpColor, setBpColor] = useBlueprintColor();
   const [backgrounds, setBackgrounds] = useState<GenerativeBackgroundItem[]>([]);
   const [audioPresets, setAudioPresets] = useState<MicroAudioPreset[]>([]);
   const [playingAudioId, setPlayingAudioId] = useState<string | null>(null);
@@ -1408,7 +1411,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                       ]
                   ).map((bp) => (
                     <article key={bp.id} className="vs-mk-card">
-                      <InteractiveDemoPreview demoType={bp.demoType} title={bp.name} height={172} />
+                      <InteractiveDemoPreview demoType={bp.demoType} title={bp.name} height={172} accent={bpColor} />
                       <div className="vs-mk-card-body">
                         <div className="vs-mk-card-head">
                           <h3>{bp.name}</h3>
@@ -1423,7 +1426,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                               onSendUpgradeToAgent({
                                 title: `Build "${bp.name}" section`,
                                 category: 'layout',
-                                note: `Add the **${bp.name}** section blueprint to this page:\n\n${bp.promptSpec}`,
+                                note: `Add the **${bp.name}** section blueprint to this page:\n\n${withBlueprintColor(bp.promptSpec, bpColor)}`,
                               })
                             }
                           >
@@ -1448,7 +1451,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                       All prompts <ArrowUpRight size={14} />
                     </button>
                   </div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                  <div style={{ display: 'flex', flexDirection: 'column' }}>
                     {(prompts.length
                       ? prompts.slice(0, 3)
                       : [
@@ -1771,7 +1774,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
               4. SECTION BLUEPRINTS (10 ARCHITECTURAL MINIATURES)
               ======================================================= */}
           {tab === 'blueprints' && (
-            <SpecGallery a={storeActions} types={['blueprint']} newType="blueprint" title="Section blueprints" sub="Reusable page sections — pricing, FAQ, testimonials, stats, changelog and more — each with a responsive, motion-aware brief." />
+            <SpecGallery demoAccent={bpColor} toolbar={<BlueprintColorBar color={bpColor} onChange={setBpColor} />} a={storeActions} types={['blueprint']} newType="blueprint" title="Section blueprints" sub="Reusable page sections — pricing, FAQ, testimonials, stats, changelog and more — each with a responsive, motion-aware brief." />
           )}
           {tab === 'blueprints' && (
             <section className="vs-mk-section">
@@ -1791,6 +1794,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                         demoType={inferDemoType(bp.name, bp.category, bp.demoType)}
                         title={bp.name}
                         height={196}
+                        accent={bpColor}
                       />
                       <div className="vs-mk-card-body">
                         <div className="vs-mk-card-head">
@@ -1809,14 +1813,14 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                           <button
                             type="button"
                             className="vs-mk-btn vs-mk-btn-sm"
-                            onClick={() => copyText(bp.id, bp.promptSpec, 'blueprint spec')}
+                            onClick={() => copyText(bp.id, withBlueprintColor(bp.promptSpec, bpColor), 'blueprint spec')}
                           >
                             {copiedId === bp.id ? <Check size={12} /> : <Copy size={12} />} Copy spec
                           </button>
                           <button
                             type="button"
                             className="vs-mk-btn vs-mk-btn-sm"
-                            onClick={() => handleRunPrompt(bp.promptSpec, `Build ${bp.name}`)}
+                            onClick={() => handleRunPrompt(withBlueprintColor(bp.promptSpec, bpColor), `Build ${bp.name}`)}
                           >
                             Run in AI Studio
                           </button>
@@ -1827,7 +1831,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                               onSendUpgradeToAgent({
                                 title: `Build "${bp.name}" section`,
                                 category: 'layout',
-                                note: `Build and integrate the **${bp.name}** (${bp.category}) section blueprint into this site:\n\n${bp.promptSpec}`,
+                                note: `Build and integrate the **${bp.name}** (${bp.category}) section blueprint into this site:\n\n${withBlueprintColor(bp.promptSpec, bpColor)}`,
                               })
                             }
                           >
@@ -3000,37 +3004,37 @@ const STORE_SCOPED_CSS = `
   border-bottom: 1px solid rgb(var(--ink) / 0.08);
 }
 
+/* Rows inside the panel, split by hairlines: no cards inside cards. */
 .vs-mk-prompt-mini {
-  background: var(--bg-control);
-  border: 1px solid rgb(var(--ink) / 0.07);
-  border-radius: 12px;
-  padding: 13px 15px;
+  padding: 14px 0;
 }
+.vs-mk-prompt-mini:first-child { padding-top: 4px; }
+.vs-mk-prompt-mini:last-child { padding-bottom: 0; }
+.vs-mk-prompt-mini + .vs-mk-prompt-mini { border-top: 1px solid var(--border-subtle); }
 
 .vs-mk-starter-chips {
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 2px;
   margin: 14px 0 16px;
 }
 .vs-mk-starter-chip {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 9px 12px;
-  border-radius: 10px;
-  background: rgb(var(--ink) / 0.04);
-  border: 1px solid rgb(var(--ink) / 0.08);
+  margin: 0 -10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: none;
+  border: 0;
   color: var(--text-primary);
   font-size: 12px;
   font-weight: 500;
   text-align: left;
   transition: background 140ms ease, border-color 140ms ease;
 }
-.vs-mk-starter-chip:hover {
-  background: rgb(var(--accent-rgb) / 0.12);
-  border-color: rgb(var(--accent-rgb) / 0.35);
-}
+.vs-mk-starter-chip:hover { background: rgb(var(--ink) / 0.06); }
+.vs-mk-starter-chip:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 0; }
 
 /* Gallery Cards */
 .vs-mk-card {
@@ -3132,7 +3136,7 @@ const STORE_SCOPED_CSS = `
   padding-top: 8px;
 }
 
-/* Unified buttons: one quiet style. Violet fill is kept for the single main action on a screen. */
+/* Unified buttons: one quiet style. The blue fill is kept for the single main action on a screen. */
 .vs-mk-btn {
   display: inline-flex;
   align-items: center;

@@ -33,7 +33,7 @@ function defaultTracks(): TimelineTrack[] {
       volumeDb: 0,
       pan: 0,
       channelMode: 'stereo',
-      color: '#a855f7',
+      color: '#f43f5e',
     },
     {
       id: 'track-v1',

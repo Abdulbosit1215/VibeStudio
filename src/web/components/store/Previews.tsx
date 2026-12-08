@@ -651,7 +651,7 @@ export const LiveDemo: React.FC<{ demo?: string }> = ({ demo }) => {
     case 'crm-avatars':
       return (
         <div className="dm-avatars">
-          {['#7c6cff', '#22c55e', '#f59e0b', '#ef4444'].map((c) => (
+          {['#3b82f6', '#22c55e', '#f59e0b', '#ef4444'].map((c) => (
             <i key={c} style={{ background: c }} />
           ))}
           <span>+3</span>

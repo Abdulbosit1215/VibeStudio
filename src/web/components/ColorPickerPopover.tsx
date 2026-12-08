@@ -33,10 +33,10 @@ const CURATED_SWATCHES: Array<{ name: string; shades: string[] }> = [
 const CURATED_GRADIENTS: Array<{ name: string; value: string }> = [
   { name: 'Cobalt Glow', value: 'linear-gradient(135deg, #2563eb 0%, #38bdf8 100%)' },
   { name: 'Sunset Flame', value: 'linear-gradient(135deg, #f43f5e 0%, #fb923c 100%)' },
-  { name: 'Deep Nebula', value: 'linear-gradient(135deg, #1e1b4b 0%, #4338ca 55%, #0ea5e9 100%)' },
+  { name: 'Deep Nebula', value: 'linear-gradient(135deg, #0b1530 0%, #1d4ed8 55%, #0ea5e9 100%)' },
   { name: 'Aurora Mint', value: 'linear-gradient(135deg, #059669 0%, #06b6d4 100%)' },
   { name: 'Obsidian Glass', value: 'linear-gradient(180deg, #1e293b 0%, #090d16 100%)' },
-  { name: 'Royal Velvet', value: 'linear-gradient(135deg, #7c3aed 0%, #ec4899 100%)' },
+  { name: 'Rose Coral', value: 'linear-gradient(135deg, #e11d48 0%, #fb7185 100%)' },
   { name: 'Amber Gold', value: 'linear-gradient(135deg, #f59e0b 0%, #ef4444 100%)' },
   { name: 'Soft Pearl', value: 'linear-gradient(135deg, #ffffff 0%, #e2e8f0 100%)' },
   { name: 'Midnight Sea', value: 'linear-gradient(135deg, #0f172a 0%, #1d4ed8 100%)' },

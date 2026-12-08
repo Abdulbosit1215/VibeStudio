@@ -726,7 +726,7 @@ export const VideoStudio: React.FC<VideoStudioProps> = ({
     const prefix = kind === 'audio' ? 'A' : kind === 'text' ? 'T' : 'V';
     const colors: Record<TrackKind, string> = {
       video: '#3b82f6',
-      graphics: '#a855f7',
+      graphics: '#f43f5e',
       text: '#f59e0b',
       audio: '#10b981',
     };
