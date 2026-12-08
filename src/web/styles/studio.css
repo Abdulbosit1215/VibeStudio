@@ -19,11 +19,12 @@
   --text-primary: #f3f3f5;
   --text-secondary: #a4a4ad;
   --text-muted: #70707a;
-  /* Studio violet — the one accent used across the app. */
-  --accent-rgb: 124 108 255;
+  /* Studio red, from the VS logo: the one accent used across the app.
+     #DC2626 keeps white button text at 4.8:1; the lighter #F87171 is for accent text on dark. */
+  --accent-rgb: 220 38 38;
   --accent-primary: rgb(var(--accent-rgb));
-  --accent-primary-hover: #6b5af2;
-  --accent-text: #b7adff;
+  --accent-primary-hover: #b91c1c;
+  --accent-text: #f87171;
   --on-accent: #ffffff;
   --accent-soft: rgb(var(--accent-rgb) / 0.16);
   --accent-action: #e11d48;
@@ -56,9 +57,9 @@
   --text-primary: #18181c;
   --text-secondary: #55555f;
   --text-muted: #8a8a94;
-  --accent-rgb: 98 78 240;
-  --accent-primary-hover: #5140dc;
-  --accent-text: #5140dc;
+  --accent-rgb: 220 38 38;
+  --accent-primary-hover: #b91c1c;
+  --accent-text: #b91c1c;
   --on-accent: #ffffff;
   --accent-soft: rgb(var(--accent-rgb) / 0.1);
   --accent-success: #16a34a;
@@ -2158,8 +2159,8 @@ textarea:focus-visible,
 
 /* ============================================================
    v0.5 REFINEMENT — calmer controls, one accent.
-   Neutral by default; violet only for focus, selection and the
-   single main action on a screen. No red or green buttons.
+   Neutral by default; the red accent only for focus, selection and
+   the single main action on a screen. No other coloured buttons.
    ============================================================ */
 :root,
 :root[data-theme='dark'],
