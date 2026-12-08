@@ -1,0 +1,49 @@
+name: Bug report
+description: Report a reproducible problem with VibeStudio.
+title: "[Bug]: "
+body:
+  - type: markdown
+    attributes:
+      value: Before submitting, search existing issues. Never include API keys, private project files, or sensitive screenshots.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened?
+      description: Describe the problem and what you expected to happen.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      placeholder: "1. Run ...\n2. Open ...\n3. Click ..."
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: VibeStudio version
+      placeholder: "For example, 0.5.0"
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Operating system and Node.js version
+      placeholder: "For example, Windows 11, Node.js 22"
+    validations:
+      required: true
+  - type: input
+    id: agent
+    attributes:
+      label: Coding agent and version
+      description: If this is not agent-related, enter "not applicable".
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant logs or screenshots
+      description: Redact secrets and private information before sharing.
+    validations:
+      required: false

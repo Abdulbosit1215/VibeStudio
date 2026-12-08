@@ -1,0 +1,28 @@
+name: Feature request
+description: Suggest an improvement to VibeStudio.
+title: "[Feature]: "
+body:
+  - type: markdown
+    attributes:
+      value: Describe the user problem first; proposals that improve the visual feedback loop or agent setup are especially helpful.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem should this solve?
+      description: Who encounters this and what are they trying to do?
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: What would you like to happen?
+      description: Describe the outcome. Alternatives are welcome.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context
+      description: Add a workflow example, agent name, or mockup if useful. Do not include private project data.
+    validations:
+      required: false

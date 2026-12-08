@@ -166,6 +166,8 @@ A twelfth tool, `vibestudio_record_pick`, is hidden from the model and only the 
 
 ## Development
 
+Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, checks, and pull request guidance.
+
 ```powershell
 npm run typecheck      # server, MCP, CLI and web UI
 npm run build          # dist/ and dist/web/
