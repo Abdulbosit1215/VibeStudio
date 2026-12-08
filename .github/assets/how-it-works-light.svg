@@ -1,34 +1,34 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 232" width="880" height="232" role="img" aria-label="How VibeStudio works: open your project, point at an element, pin what is wrong, your agent fixes it over MCP, check the live preview, then resolve. If it is not right yet, pin again.">
-<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#9E9EA8"/></marker><marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#DC2626"/></marker></defs>
-<rect x="152" y="36" width="562" height="184" rx="14" fill="none" stroke="#DC2626" stroke-width="1.4" stroke-dasharray="5 5"/>
-<rect x="170" y="25" width="138" height="22" rx="11" fill="#B91C1C"/>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#9E9EA8"/></marker><marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#2563EB"/></marker></defs>
+<rect x="152" y="36" width="562" height="184" rx="14" fill="none" stroke="#2563EB" stroke-width="1.4" stroke-dasharray="5 5"/>
+<rect x="170" y="25" width="138" height="22" rx="11" fill="#1D4ED8"/>
 <text x="239" y="40" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" font-weight="700" fill="#FFFFFF">vibestudio open</text>
 <rect x="8" y="70" width="118" height="86" rx="9" fill="#FFFFFF" stroke="#D4D4D8" stroke-width="1"/>
-<text x="20" y="89" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#DC2626">start</text>
+<text x="20" y="89" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#2563EB">start</text>
 <text x="20" y="110" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" font-weight="700" fill="#141217">open</text>
 <text x="20" y="129" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" fill="#52525B">Your site, dev server</text>
 <text x="20" y="143" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" fill="#52525B">or video, live.</text>
 <rect x="170" y="70" width="118" height="86" rx="9" fill="#FFFFFF" stroke="#D4D4D8" stroke-width="1"/>
-<text x="182" y="89" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#DC2626">1</text>
+<text x="182" y="89" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#2563EB">1</text>
 <text x="182" y="110" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" font-weight="700" fill="#141217">point</text>
 <text x="182" y="129" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" fill="#52525B">Hover, inspect and</text>
 <text x="182" y="143" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" fill="#52525B">edit in place.</text>
 <rect x="306" y="70" width="118" height="86" rx="9" fill="#FFFFFF" stroke="#D4D4D8" stroke-width="1"/>
-<text x="318" y="89" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#DC2626">2</text>
+<text x="318" y="89" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#2563EB">2</text>
 <text x="318" y="110" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" font-weight="700" fill="#141217">pin</text>
 <text x="318" y="129" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" fill="#52525B">Mark what&#8217;s wrong</text>
 <text x="318" y="143" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" fill="#52525B">on the page.</text>
 <rect x="442" y="70" width="118" height="86" rx="9" fill="#FFFFFF" stroke="#D4D4D8" stroke-width="1"/>
-<text x="454" y="89" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#DC2626">3</text>
+<text x="454" y="89" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#2563EB">3</text>
 <text x="454" y="110" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" font-weight="700" fill="#141217">fix</text>
 <text x="454" y="129" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" fill="#52525B">Your agent reads it</text>
 <text x="454" y="143" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" fill="#52525B">over MCP and edits.</text>
-<rect x="578" y="70" width="118" height="86" rx="9" fill="#FFFFFF" stroke="#DC2626" stroke-width="1.4"/>
-<text x="590" y="89" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#DC2626">4</text>
+<rect x="578" y="70" width="118" height="86" rx="9" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.4"/>
+<text x="590" y="89" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#2563EB">4</text>
 <text x="590" y="110" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" font-weight="700" fill="#141217">check</text>
 <text x="590" y="129" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" fill="#52525B">The live preview</text>
 <text x="590" y="143" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" fill="#52525B">shows the change.</text>
-<rect x="754" y="70" width="118" height="86" rx="9" fill="#DC2626" stroke="#DC2626" stroke-width="1"/>
+<rect x="754" y="70" width="118" height="86" rx="9" fill="#2563EB" stroke="#2563EB" stroke-width="1"/>
 <text x="766" y="89" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#FFFFFF">done</text>
 <text x="766" y="110" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" font-weight="700" fill="#FFFFFF">resolved</text>
 <text x="766" y="129" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" fill="#FFFFFF">Feedback closed,</text>
@@ -37,8 +37,8 @@
 <line x1="288" y1="113.0" x2="304" y2="113.0" stroke="#9E9EA8" stroke-width="1.4" marker-end="url(#a)"/>
 <line x1="424" y1="113.0" x2="440" y2="113.0" stroke="#9E9EA8" stroke-width="1.4" marker-end="url(#a)"/>
 <line x1="560" y1="113.0" x2="576" y2="113.0" stroke="#9E9EA8" stroke-width="1.4" marker-end="url(#a)"/>
-<line x1="696" y1="113.0" x2="752" y2="113.0" stroke="#DC2626" stroke-width="1.4" marker-end="url(#b)"/>
-<text x="733" y="105.0" text-anchor="middle" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10" fill="#DC2626">right</text>
-<path d="M637 158 C 637 192, 365 192, 365 160" fill="none" stroke="#DC2626" stroke-width="1.4" marker-end="url(#b)"/>
-<text x="501" y="201" text-anchor="middle" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10" fill="#DC2626">not yet: pin again</text>
+<line x1="696" y1="113.0" x2="752" y2="113.0" stroke="#2563EB" stroke-width="1.4" marker-end="url(#b)"/>
+<text x="733" y="105.0" text-anchor="middle" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10" fill="#2563EB">right</text>
+<path d="M637 158 C 637 192, 365 192, 365 160" fill="none" stroke="#2563EB" stroke-width="1.4" marker-end="url(#b)"/>
+<text x="501" y="201" text-anchor="middle" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10" fill="#2563EB">not yet: pin again</text>
 </svg>

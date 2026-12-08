@@ -5,11 +5,11 @@
 <p align="center"><b>A visual studio that runs beside your AI coding agent. See your site or video live, change it by pointing, and show the agent exactly what to fix. Free and open source, runs on your machine, no account.</b></p>
 
 <p align="center">
-<a href="#license"><img src="https://img.shields.io/badge/license-MIT-141217?style=flat&colorA=141217&colorB=DC2626" alt="MIT license"></a>
-<img src="https://img.shields.io/badge/version-0.5.0-141217?style=flat&colorA=141217&colorB=DC2626" alt="Version 0.5.0">
-<img src="https://img.shields.io/badge/node-18%2B-141217?style=flat&colorA=141217&colorB=DC2626" alt="Node 18 or later">
-<a href="#mcp-tools"><img src="https://img.shields.io/badge/MCP-11%20tools-141217?style=flat&colorA=141217&colorB=DC2626" alt="11 MCP tools"></a>
-<a href="#security-and-privacy"><img src="https://img.shields.io/badge/API%20keys-your%20own-141217?style=flat&colorA=141217&colorB=DC2626" alt="Bring your own API keys"></a>
+<a href="#license"><img src="https://img.shields.io/badge/license-MIT-141217?style=flat&colorA=141217&colorB=2563EB" alt="MIT license"></a>
+<img src="https://img.shields.io/badge/version-0.5.0-141217?style=flat&colorA=141217&colorB=2563EB" alt="Version 0.5.0">
+<img src="https://img.shields.io/badge/node-18%2B-141217?style=flat&colorA=141217&colorB=2563EB" alt="Node 18 or later">
+<a href="#mcp-tools"><img src="https://img.shields.io/badge/MCP-11%20tools-141217?style=flat&colorA=141217&colorB=2563EB" alt="11 MCP tools"></a>
+<a href="#security-and-privacy"><img src="https://img.shields.io/badge/API%20keys-your%20own-141217?style=flat&colorA=141217&colorB=2563EB" alt="Bring your own API keys"></a>
 </p>
 
 > VibeStudio does not replace your coding agent. It opens your project next to it, lets you inspect, edit and mark up what you see, and hands that to the agent over MCP as exact selectors, computed styles, diffs and an annotated screenshot. Works with Antigravity, Claude Code, Codex, OpenCode, Cursor, Gemini CLI and VS Code.
