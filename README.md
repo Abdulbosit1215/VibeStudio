@@ -34,7 +34,7 @@ Telling an agent "make the second button less loud" in words is slow and vague. 
 
 ## Install
 
-Needs [Node.js](https://nodejs.org) 18 or later and git. VibeStudio installs from this repository.
+Needs [Node.js](https://nodejs.org) 18 or later and git. The npm package will be named `vibestudio-mcp`; it is being prepared for its first release. Until then, install from source:
 
 ```powershell
 git clone https://github.com/Abdulbosit1215/VibeStudio.git
@@ -44,7 +44,13 @@ npm run build
 npm link
 ```
 
-`npm link` adds the `vibestudio` command. Don't run `npm install -g vibestudio`: that name on npm belongs to a different package.
+`npm link` adds the `vibestudio` command. After the npm package is published, install it with:
+
+```powershell
+npm install --global vibestudio-mcp
+```
+
+The package installs the `vibestudio` command. Don't run `npm install -g vibestudio`: that name on npm belongs to a different package.
 
 Then connect your coding agents (MCP server and skills, with automatic config backups):
 
