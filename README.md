@@ -6,7 +6,7 @@
 
 <p align="center">
 <a href="#license"><img src="https://img.shields.io/badge/license-MIT-141217?style=flat&colorA=141217&colorB=2563EB" alt="MIT license"></a>
-<img src="https://img.shields.io/badge/version-0.5.0-141217?style=flat&colorA=141217&colorB=2563EB" alt="Version 0.5.0">
+<a href="https://www.npmjs.com/package/vibestudio-mcp"><img src="https://img.shields.io/npm/v/vibestudio-mcp?style=flat&colorA=141217&colorB=2563EB&label=npm" alt="vibestudio-mcp on npm"></a>
 <img src="https://img.shields.io/badge/node-18%2B-141217?style=flat&colorA=141217&colorB=2563EB" alt="Node 18 or later">
 <a href="#mcp-tools"><img src="https://img.shields.io/badge/MCP-11%20tools-141217?style=flat&colorA=141217&colorB=2563EB" alt="11 MCP tools"></a>
 <a href="#security-and-privacy"><img src="https://img.shields.io/badge/API%20keys-your%20own-141217?style=flat&colorA=141217&colorB=2563EB" alt="Bring your own API keys"></a>
@@ -34,7 +34,20 @@ Telling an agent "make the second button less loud" in words is slow and vague. 
 
 ## Install
 
-Needs [Node.js](https://nodejs.org) 18 or later and git. The npm package will be named `vibestudio-mcp`; it is being prepared for its first release. Until then, install from source:
+Needs [Node.js](https://nodejs.org) 18 or later.
+
+```powershell
+npm install --global vibestudio-mcp
+```
+
+This installs the `vibestudio` command. Don't run `npm install -g vibestudio`: that name on npm belongs to a different package.
+
+Each release is also on [GitHub Packages](https://github.com/Abdulbosit1215/VibeStudio/packages) as `@abdulbosit1215/vibestudio-mcp`, but installing from there needs a GitHub token, so use npm unless you need that copy. See [Releases](https://github.com/Abdulbosit1215/VibeStudio/releases) for what changed in each version.
+
+<details>
+<summary>Install from source instead</summary>
+
+Needs git as well.
 
 ```powershell
 git clone https://github.com/Abdulbosit1215/VibeStudio.git
@@ -44,13 +57,9 @@ npm run build
 npm link
 ```
 
-`npm link` adds the `vibestudio` command. After the npm package is published, install it with:
+`npm link` adds the `vibestudio` command from your copy.
 
-```powershell
-npm install --global vibestudio-mcp
-```
-
-The package installs the `vibestudio` command. Don't run `npm install -g vibestudio`: that name on npm belongs to a different package.
+</details>
 
 Then connect your coding agents (MCP server and skills, with automatic config backups):
 
