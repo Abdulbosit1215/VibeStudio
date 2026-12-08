@@ -535,7 +535,7 @@ export async function runMcpServer(defaultProjectDir?: string): Promise<void> {
   // the agent keeps building; picks are saved to .vibestudio/picks.json and read with vibestudio_get_picks.
   const COMPONENTS_URI = 'ui://vibestudio/components.html';
   const COMPONENTS_CSP = { resourceDomains: ['https://fonts.googleapis.com', 'https://fonts.gstatic.com'] };
-  const hex = z.string().regex(HEX_COLOR, 'Use a hex colour such as #1b1b1f.');
+  const hex = z.string().regex(HEX_COLOR, 'Use a hex color such as #1b1b1f.');
   const componentId = z.enum(COMPONENT_IDS);
   const supportsInline = () =>
     Boolean(getUiCapability(server.server.getClientCapabilities())?.mimeTypes?.includes(RESOURCE_MIME_TYPE));

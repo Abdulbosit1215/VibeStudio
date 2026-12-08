@@ -50,6 +50,7 @@ import {
 } from '../lib/api';
 import { AnnotationOverlay, type AnnotationTool } from './AnnotationOverlay';
 import { ColorPickerTrigger } from './ColorPickerPopover';
+import { Modal } from './Modal';
 
 interface VideoStudioProps {
   project: ProjectInfo;
@@ -704,7 +705,7 @@ export const VideoStudio: React.FC<VideoStudioProps> = ({
       offsetX: 0,
       offsetY: 0,
       blendMode: 'normal',
-      text: 'New Headline Layer',
+      text: 'New headline',
       textStyle: {
         fontFamily: 'Space Grotesk, sans-serif',
         fontSize: 56,
@@ -1315,7 +1316,7 @@ export const VideoStudio: React.FC<VideoStudioProps> = ({
                           />
                         </div>
                         <ColorPickerTrigger
-                          label="Text Color"
+                          label="Text color"
                           value={selectedClip.textStyle?.color || '#ffffff'}
                           onChangeSolid={(col) =>
                             updateClip(selectedClip.id, {
@@ -1543,8 +1544,8 @@ export const VideoStudio: React.FC<VideoStudioProps> = ({
                       >
                         <option value="stereo">Stereo</option>
                         <option value="mono">Mono</option>
-                        <option value="left">Left Only</option>
-                        <option value="right">Right Only</option>
+                        <option value="left">Left only</option>
+                        <option value="right">Right only</option>
                       </select>
                     </div>
                   </div>
@@ -1888,43 +1889,26 @@ export const VideoStudio: React.FC<VideoStudioProps> = ({
 
       {/* FFmpeg Export Script Modal */}
       {ffmpegModalCmd && (
-        <div className="vs-modal-backdrop" onClick={() => setFfmpegModalCmd(null)}>
-          <div className="vs-modal" onClick={(e) => e.stopPropagation()}>
-            <div className="vs-modal-header">
-              <strong>FFmpeg Multi-Track Render Command</strong>
-              <button className="vs-btn vs-btn-sm" onClick={() => setFfmpegModalCmd(null)}>
-                Close
-              </button>
-            </div>
-            <div className="vs-modal-body">
-              <pre
-                className="vs-mono"
-                style={{
-                  background: 'var(--bg-canvas)',
-                  border: '1px solid var(--border-subtle)',
-                  borderRadius: 6,
-                  padding: 12,
-                  fontSize: 11.5,
-                  overflowX: 'auto',
-                  whiteSpace: 'pre-wrap',
-                }}
-              >
-                {ffmpegModalCmd}
-              </pre>
-            </div>
-            <div className="vs-modal-footer">
-              <button
-                className="vs-btn vs-btn-primary"
-                onClick={() => {
-                  navigator.clipboard.writeText(ffmpegModalCmd);
-                  onToast('Copied FFmpeg command to clipboard');
-                }}
-              >
-                <Copy size={13} /> Copy Command
-              </button>
-            </div>
-          </div>
-        </div>
+        <Modal
+          title="Export with FFmpeg"
+          onClose={() => setFfmpegModalCmd(null)}
+          footer={
+            <button
+              className="vs-btn vs-btn-primary"
+              onClick={() => {
+                navigator.clipboard.writeText(ffmpegModalCmd);
+                onToast('Command copied. Run it in a terminal in your project folder.');
+              }}
+            >
+              <Copy size={13} aria-hidden /> Copy command
+            </button>
+          }
+        >
+          <p className="vs-ac-intro">Run this in a terminal in your project folder to render every track into one video file. It needs FFmpeg installed.</p>
+          <pre className="vs-mono vs-ac-code" style={{ whiteSpace: 'pre-wrap', maxHeight: 320 }} tabIndex={0} aria-label="FFmpeg command">
+            {ffmpegModalCmd}
+          </pre>
+        </Modal>
       )}
     </div>
   );

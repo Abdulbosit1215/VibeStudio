@@ -119,7 +119,7 @@ export const COMPONENT_LIBRARY: ComponentSpec[] = [
       {
         id: 'outline',
         name: 'Outline',
-        best: 'Calm pages that save colour for one highlight.',
+        best: 'Calm pages that save color for one highlight.',
         css: `.btn{display:inline-flex;align-items:center;justify-content:center;height:40px;padding:0 18px;border:1px solid color-mix(in srgb,var(--ink) 24%,transparent);border-radius:var(--radius);background:transparent;color:var(--ink);font:600 14px/1 var(--font);cursor:pointer;transition:border-color .15s}.btn:hover{border-color:var(--ink)}${focus('.btn')}`,
         html: '<button class="btn">Start free</button>',
       },

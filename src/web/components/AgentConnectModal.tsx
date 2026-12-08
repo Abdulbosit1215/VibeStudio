@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { CheckCircle2, ClipboardCopy, Plug, RefreshCw, X } from 'lucide-react';
+import { CheckCircle2, ClipboardCopy, Plug, RefreshCw } from 'lucide-react';
+import { Modal } from './Modal';
 import type { AgentClientStatus } from '../../shared/types';
 import { fetchAgentStatus, setupAgentsApi } from '../lib/api';
 
@@ -39,122 +40,93 @@ export const AgentConnectModal: React.FC<AgentConnectModalProps> = ({
       setClients(res.clients);
       const okCount = res.results.filter((r) => r.action === 'configured').length;
       onToast(
-        `Connected VibeStudio MCP + Skill to ${okCount} agent(s). Restart/reconnect your agent app to load the tools.`,
+        okCount === 1
+          ? 'Connected 1 agent app. Restart it to load the VibeStudio tools.'
+          : `Connected ${okCount} agent apps. Restart them to load the VibeStudio tools.`,
       );
     } finally {
       setConnecting(false);
     }
   };
 
+  const statusOf = (c: AgentClientStatus) => {
+    if (c.mcpRegistered && c.skillInstalled)
+      return { badge: <span className="vs-badge resolved"><CheckCircle2 size={11} aria-hidden /> Connected</span>, action: 'Update' };
+    if (c.mcpRegistered) return { badge: <span className="vs-badge info">Skill missing</span>, action: 'Finish setup' };
+    if (c.detected) return { badge: <span className="vs-badge info">Found</span>, action: 'Connect' };
+    return { badge: <span className="vs-badge">Not installed</span>, action: 'Connect' };
+  };
+
   return (
-    <div className="vs-modal-backdrop" onClick={onClose}>
-      <div className="vs-modal" onClick={(e) => e.stopPropagation()}>
-        <div className="vs-modal-header">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <Plug size={15} color="currentColor" />
-            <strong>Connect Coding Agents (Universal MCP + Skill)</strong>
-          </div>
-          <button className="vs-btn vs-btn-icon" onClick={onClose}>
-            <X size={14} />
-          </button>
-        </div>
-
-        <div className="vs-modal-body">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-            <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
-              Registers VibeStudio MCP server + installs <code className="vs-mono">SKILL.md</code> safely with automatic backups.
-            </span>
-            <button
-              className="vs-btn vs-btn-primary vs-btn-sm"
-              disabled={connecting || loading}
-              onClick={() => connectAll()}
-            >
-              <Plug size={12} /> {connecting ? 'Connecting...' : 'Connect All Detected'}
-            </button>
-          </div>
-
-          {loading ? (
-            <div style={{ padding: 20, textAlign: 'center', color: 'var(--text-muted)' }}>
-              Scanning installed agents...
-            </div>
-          ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-              {clients.map((c) => (
-                <div
-                  key={c.id}
-                  style={{
-                    background: 'var(--bg-control)',
-                    border: '1px solid var(--border-subtle)',
-                    borderRadius: 7,
-                    padding: '8px 10px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: 8,
-                  }}
-                >
-                  <div>
-                    <div style={{ fontWeight: 600, fontSize: 12.5, display: 'flex', alignItems: 'center', gap: 6 }}>
-                      {c.display}
-                      {c.mcpRegistered && c.skillInstalled ? (
-                        <span className="vs-badge resolved">
-                          <CheckCircle2 size={11} /> Connected
-                        </span>
-                      ) : c.detected ? (
-                        <span className="vs-badge open">Detected · Ready</span>
-                      ) : (
-                        <span className="vs-badge">Not detected</span>
-                      )}
-                    </div>
-                    <div className="vs-mono" style={{ fontSize: 10.5, color: 'var(--text-muted)', marginTop: 2 }}>
-                      {c.configPath}
-                    </div>
-                  </div>
-                  <button
-                    className="vs-btn vs-btn-sm"
-                    disabled={connecting}
-                    onClick={() => connectAll([c.id])}
-                  >
-                    {c.mcpRegistered ? 'Re-sync' : 'Connect'}
-                  </button>
-                </div>
-              ))}
-            </div>
-          )}
-
-          <div className="vs-field" style={{ marginTop: 6 }}>
-            <label>Manual MCP Config (works with Claude Desktop or any other MCP host)</label>
-            <pre
-              className="vs-mono"
-              style={{
-                background: 'var(--bg-canvas)',
-                border: '1px solid var(--border-subtle)',
-                borderRadius: 6,
-                padding: 10,
-                fontSize: 11,
-                overflowX: 'auto',
-              }}
-            >
-              {snippet}
-            </pre>
-          </div>
-        </div>
-
-        <div className="vs-modal-footer">
-          <button className="vs-btn vs-btn-sm" onClick={load}>
-            <RefreshCw size={12} /> Refresh
+    <Modal
+      title="Connect coding agents"
+      icon={<Plug size={15} aria-hidden />}
+      onClose={onClose}
+      footer={
+        <>
+          <button className="vs-btn vs-btn-sm" onClick={load} disabled={loading}>
+            <RefreshCw size={12} aria-hidden /> {loading ? 'Checking…' : 'Check again'}
           </button>
           <button
             className="vs-btn vs-btn-primary vs-btn-sm"
+            disabled={connecting || loading}
+            onClick={() => connectAll()}
+          >
+            <Plug size={12} aria-hidden /> {connecting ? 'Connecting…' : 'Connect all found'}
+          </button>
+        </>
+      }
+    >
+      <p className="vs-ac-intro">
+        Adds VibeStudio's tools and skill to the agent apps on this computer, so they can read your notes and edits.
+        Each app's settings file is backed up before it changes.
+      </p>
+
+      {loading && clients.length === 0 ? (
+        <p className="vs-ac-empty" role="status">Looking for agent apps…</p>
+      ) : (
+        <ul className="vs-ac-list" aria-label="Agent apps">
+          {clients.map((c) => {
+            const st = statusOf(c);
+            return (
+              <li key={c.id} className="vs-ac-row">
+                <div className="vs-ac-main">
+                  <div className="vs-ac-name">
+                    {c.display}
+                    {st.badge}
+                  </div>
+                  <div className="vs-ac-path vs-mono" title={c.configPath}>{c.configPath}</div>
+                </div>
+                <button
+                  className="vs-btn vs-btn-sm"
+                  disabled={connecting}
+                  onClick={() => connectAll([c.id])}
+                  aria-label={`${st.action} ${c.display}`}
+                >
+                  {st.action}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      <section className="vs-ac-manual" aria-labelledby="vs-ac-manual-h">
+        <div className="vs-ac-manual-head">
+          <h3 id="vs-ac-manual-h">Other apps</h3>
+          <button
+            className="vs-btn vs-btn-sm"
             onClick={() => {
               navigator.clipboard.writeText(snippet);
-              onToast('Copied MCP JSON config to clipboard');
+              onToast("Config copied. Paste it into your app's MCP settings.");
             }}
           >
-            <ClipboardCopy size={12} /> Copy MCP JSON
+            <ClipboardCopy size={12} aria-hidden /> Copy config
           </button>
         </div>
-      </div>
-    </div>
+        <p>For Claude Desktop or any other MCP app, paste this into its MCP settings.</p>
+        <pre className="vs-mono vs-ac-code" tabIndex={0} aria-label="MCP config">{snippet}</pre>
+      </section>
+    </Modal>
   );
 };

@@ -51,7 +51,7 @@ function defaultTracks(): TimelineTrack[] {
     },
     {
       id: 'track-t1',
-      name: 'T1 · Titles / Comp',
+      name: 'T1 · Titles',
       kind: 'text',
       order: 2,
       muted: false,
@@ -65,7 +65,7 @@ function defaultTracks(): TimelineTrack[] {
     },
     {
       id: 'track-a1',
-      name: 'A1 · Voice / Dialogue',
+      name: 'A1 · Voice',
       kind: 'audio',
       order: 3,
       muted: false,
@@ -79,7 +79,7 @@ function defaultTracks(): TimelineTrack[] {
     },
     {
       id: 'track-a2',
-      name: 'A2 · Music / BGM',
+      name: 'A2 · Music',
       kind: 'audio',
       order: 4,
       muted: false,
@@ -93,7 +93,7 @@ function defaultTracks(): TimelineTrack[] {
     },
     {
       id: 'track-a3',
-      name: 'A3 · SFX / Foley',
+      name: 'A3 · Sound FX',
       kind: 'audio',
       order: 5,
       muted: false,

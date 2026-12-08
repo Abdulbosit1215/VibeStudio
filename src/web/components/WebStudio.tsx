@@ -45,6 +45,7 @@ import type {
 import { compositeMarksOnDataUrl, rgbToHex } from '../lib/api';
 import { AnnotationOverlay, type AnnotationTool } from './AnnotationOverlay';
 import { ColorPickerTrigger } from './ColorPickerPopover';
+import { useScrollEdges } from '../lib/useScrollEdges';
 
 export interface LiveMarketPreview {
   label: string;
@@ -105,7 +106,7 @@ const VIEWPORT_PRESETS: Array<{
   height: number;
   icon: React.ComponentType<{ size?: number }>;
 }> = [
-  { id: 'full', label: 'Full Screen', width: 0, height: 0, icon: Maximize2 },
+  { id: 'full', label: 'Full screen', width: 0, height: 0, icon: Maximize2 },
   { id: 'desktop', label: 'Desktop', width: 1440, height: 900, icon: Monitor },
   { id: 'tablet', label: 'Tablet', width: 768, height: 1024, icon: Tablet },
   { id: 'mobile', label: 'Phone', width: 390, height: 844, icon: Smartphone },
@@ -172,6 +173,7 @@ export const WebStudio: React.FC<WebStudioProps> = ({
 
   // Full-screen first: drawers stay closed until user clicks an element or opens them!
   const [showOutlineDrawer, setShowOutlineDrawer] = useState(false);
+  const dockRef = useScrollEdges<HTMLDivElement>();
   const [outlineTab, setOutlineTab] = useState<'sections' | 'theme'>('sections');
   const [showCustomizeDrawer, setShowCustomizeDrawer] = useState(false);
   const [customizeTab, setCustomizeTab] = useState<'style' | 'changes'>('style');
@@ -1046,7 +1048,7 @@ export const WebStudio: React.FC<WebStudioProps> = ({
           )}
 
           {/* FLOATING BOTTOM STUDIO DOCK (Never clips, always reachable) */}
-          <div className="vs-bottom-dock">
+          <div className="vs-bottom-dock" ref={dockRef} role="group" aria-label="Editor tools">
             <button
               className={`vs-btn vs-btn-sm ${showOutlineDrawer ? 'active' : ''}`}
               title="Page sections & theme colors"
@@ -1072,7 +1074,7 @@ export const WebStudio: React.FC<WebStudioProps> = ({
                   setAnnotationTool('off');
                 }}
               >
-                <MousePointerClick size={13} /> Browse Site
+                <MousePointerClick size={13} /> Browse site
               </button>
             </div>
 
@@ -1129,7 +1131,7 @@ export const WebStudio: React.FC<WebStudioProps> = ({
               title="Show HTML & CSS for the element under your cursor"
               onClick={() => setShowCodePeek((v) => !v)}
             >
-              <Code2 size={13} /> Code Peek
+              <Code2 size={13} /> Code peek
             </button>
 
             <button
@@ -1174,7 +1176,7 @@ export const WebStudio: React.FC<WebStudioProps> = ({
               disabled={capturing}
               onClick={captureAndShowAgent}
             >
-              <Send size={13} /> {capturing ? 'Capturing...' : 'Show My Agent'}
+              <Send size={13} /> {capturing ? 'Capturing…' : 'Show my agent'}
             </button>
           </div>
         </div>
@@ -1269,7 +1271,7 @@ export const WebStudio: React.FC<WebStudioProps> = ({
                           placeholder="Edit text..."
                         />
                         <button className="vs-btn vs-btn-primary vs-btn-sm" onClick={recordTextEdit}>
-                          Apply Text Change
+                          Apply text
                         </button>
                       </div>
                     </div>
@@ -1277,7 +1279,7 @@ export const WebStudio: React.FC<WebStudioProps> = ({
 
                   {/* Rich Visual Color Menus */}
                   <div className="vs-section">
-                    <div className="vs-section-heading">Colors & Fill</div>
+                    <div className="vs-section-heading">Color and fill</div>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                       <ColorPickerTrigger
                         label="Background"
@@ -1295,7 +1297,7 @@ export const WebStudio: React.FC<WebStudioProps> = ({
                         }}
                       />
                       <ColorPickerTrigger
-                        label="Text Color"
+                        label="Text color"
                         value={selectedEl.inlineStyles.color || cs.color || '#ffffff'}
                         pageColors={pageColors}
                         onChangeSolid={(col) => recordStyleEdit('color', col)}
@@ -1341,7 +1343,7 @@ export const WebStudio: React.FC<WebStudioProps> = ({
 
                     <div className="vs-field" style={{ marginBottom: 10 }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11.5, color: 'var(--text-secondary)' }}>
-                        <span>Text Size</span>
+                        <span>Text size</span>
                         <span className="vs-mono">{fontSizePx} px</span>
                       </div>
                       <input
@@ -1396,10 +1398,10 @@ export const WebStudio: React.FC<WebStudioProps> = ({
 
                   {/* Shape, Corners, Shadow & Border */}
                   <div className="vs-section">
-                    <div className="vs-section-heading">Corners & Depth</div>
+                    <div className="vs-section-heading">Corners and depth</div>
                     <div className="vs-field" style={{ marginBottom: 9 }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11.5, color: 'var(--text-secondary)' }}>
-                        <span>Corner Roundness</span>
+                        <span>Corner radius</span>
                         <span className="vs-mono">{radiusPx} px</span>
                       </div>
                       <div className="vs-preset-row" style={{ marginBottom: 5 }}>
@@ -1424,7 +1426,7 @@ export const WebStudio: React.FC<WebStudioProps> = ({
                     </div>
 
                     <div className="vs-field" style={{ marginBottom: 10 }}>
-                      <label>Shadow & Elevation</label>
+                      <label>Shadow</label>
                       <div className="vs-preset-row">
                         {SHADOW_PRESETS.map((sp) => (
                           <button
@@ -1440,7 +1442,7 @@ export const WebStudio: React.FC<WebStudioProps> = ({
                     </div>
 
                     <ColorPickerTrigger
-                      label="Border Color"
+                      label="Border color"
                       value={selectedEl.inlineStyles.borderColor || cs.borderColor || 'transparent'}
                       pageColors={pageColors}
                       onChangeSolid={(col) => {
@@ -1462,7 +1464,7 @@ export const WebStudio: React.FC<WebStudioProps> = ({
                     <div className="vs-section-heading">Spacing & Opacity</div>
                     <div className="vs-field" style={{ marginBottom: 10 }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11.5, color: 'var(--text-secondary)' }}>
-                        <span>Inner Space</span>
+                        <span>Padding</span>
                         <span className="vs-mono">{padPx} px</span>
                       </div>
                       <div className="vs-preset-row" style={{ marginBottom: 5 }}>

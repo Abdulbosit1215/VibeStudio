@@ -68,7 +68,7 @@ export function classifyDirectory(dirPath: string): {
 export function getQuickPlaces(): Array<{ label: string; path: string }> {
   const home = os.homedir();
   const candidates = [
-    { label: 'Scratch Projects', path: path.join(home, '.gemini', 'antigravity', 'scratch') },
+    { label: 'Antigravity scratch', path: path.join(home, '.gemini', 'antigravity', 'scratch') },
     { label: 'Desktop', path: path.join(home, 'Desktop') },
     { label: 'Documents', path: path.join(home, 'Documents') },
     { label: 'Downloads', path: path.join(home, 'Downloads') },

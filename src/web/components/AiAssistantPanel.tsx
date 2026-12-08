@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AlertCircle,
+  ArrowRight,
   Box,
   Camera,
   Check,
@@ -25,7 +26,6 @@ import {
   Trash2,
   Wand2,
   X,
-  Zap,
 } from 'lucide-react';
 import { ApiKeysPanel } from './ApiKeysPanel';
 import { BrandMark } from './BrandMark';
@@ -424,19 +424,35 @@ const PANEL_STYLES = `
 }
 
 .vs-ai-welcome-card {
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: 12px;
-  padding: 14px;
+  padding: 6px 2px 0;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 
+.vs-ai-welcome-card h3 {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.vs-ai-welcome-card > p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--text-secondary);
+}
+
+/* Starter prompts: one list of plain rows, no boxes inside a box. */
 .vs-ai-starter-list {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  margin-top: 6px;
+  border-top: 1px solid var(--border-subtle);
 }
 
 .vs-ai-starter-chip {
@@ -446,21 +462,21 @@ const PANEL_STYLES = `
   gap: 8px;
   width: 100%;
   text-align: left;
-  padding: 9px 11px;
-  border-radius: 9px;
-  background: var(--bg-control);
-  border: 1px solid var(--border-subtle);
+  padding: 11px 4px;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--border-subtle);
+  border-radius: 0;
   color: var(--text-primary);
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 500;
-  transition: background 140ms ease, border-color 140ms ease, transform 140ms ease;
+  transition: color 140ms ease, padding 140ms ease;
 }
 
-.vs-ai-starter-chip:hover:not(:disabled) {
-  background: var(--bg-control-hover);
-  border-color: var(--border-strong);
-  transform: translateY(-1px);
-}
+.vs-ai-starter-chip svg { color: var(--text-muted); transition: color 140ms ease; }
+
+.vs-ai-starter-chip:hover:not(:disabled) { color: var(--accent-text); padding-left: 8px; }
+.vs-ai-starter-chip:hover:not(:disabled) svg { color: var(--accent-text); }
 
 .vs-ai-msg {
   display: flex;
@@ -1202,7 +1218,7 @@ export const AiAssistantPanel: React.FC<AiAssistantPanelProps> = ({
       setImagePrompt(trimmedPrompt);
       window.setTimeout(() => imageInputRef.current?.focus(), 60);
     } else {
-      // Run Master Prompt directly in AI Co-Pilot with 1 click
+      // Run Master Prompt directly in Co-pilot with 1 click
       setChatInput('');
       sendChatMessage(trimmedPrompt);
     }
@@ -1410,7 +1426,7 @@ export const AiAssistantPanel: React.FC<AiAssistantPanelProps> = ({
               style={{ flex: 1, justifyContent: 'center' }}
               onClick={() => setActiveTab('chat')}
             >
-              <MessageSquare size={13} /> AI Co-Pilot
+              <MessageSquare size={13} /> Co-pilot
             </button>
             <button
               type="button"
@@ -1418,7 +1434,7 @@ export const AiAssistantPanel: React.FC<AiAssistantPanelProps> = ({
               style={{ flex: 1, justifyContent: 'center' }}
               onClick={() => setActiveTab('image')}
             >
-              <ImageIcon size={13} /> Free Image Studio
+              <ImageIcon size={13} /> Image studio
               {gallery.length > 0 && (
                 <span
                   className="vs-mono"
@@ -1467,7 +1483,7 @@ export const AiAssistantPanel: React.FC<AiAssistantPanelProps> = ({
                 ) : (
                   <Play size={11} />
                 )}
-                {startingOmni ? 'Starting...' : 'Start OmniRoute'}
+                {startingOmni ? 'Starting…' : 'Start OmniRoute'}
               </button>
             )}
             <button
@@ -1714,13 +1730,13 @@ export const AiAssistantPanel: React.FC<AiAssistantPanelProps> = ({
 
               {messages.length === 0 ? (
                 <div className="vs-ai-welcome-card">
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <Wand2 size={15} color="var(--accent-text)" />
-                    <strong style={{ fontSize: 13 }}>Design &amp; copy co-pilot</strong>
-                  </div>
-                  <p style={{ fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
-                    Ask in plain English: restyle the selected element, rewrite copy, audit the
-                    layout, or draft a brief for your coding agent.
+                  <h3>
+                    <Wand2 size={15} color="var(--accent-text)" aria-hidden />
+                    Design and copy co-pilot
+                  </h3>
+                  <p>
+                    Ask in plain words: restyle the selected element, rewrite text, review the layout, or write a
+                    brief for your coding agent.
                   </p>
                   <div className="vs-ai-starter-list">
                     {STARTER_CHIPS.map((chip) => (
@@ -1732,7 +1748,7 @@ export const AiAssistantPanel: React.FC<AiAssistantPanelProps> = ({
                         onClick={() => sendChatMessage(chip.prompt)}
                       >
                         <span>{chip.label}</span>
-                        <Zap size={12} color="var(--accent-text)" style={{ flexShrink: 0 }} />
+                        <ArrowRight size={13} aria-hidden style={{ flexShrink: 0 }} />
                       </button>
                     ))}
                   </div>
@@ -1976,7 +1992,7 @@ export const AiAssistantPanel: React.FC<AiAssistantPanelProps> = ({
               </div>
 
               <div className="vs-ai-field">
-                <span className="vs-ai-field-label">Style Preset</span>
+                <span className="vs-ai-field-label">Style</span>
                 <div className="vs-ai-style-grid">
                   {STYLE_PRESETS.map((preset) => {
                     const Icon = preset.icon;
@@ -2013,7 +2029,7 @@ export const AiAssistantPanel: React.FC<AiAssistantPanelProps> = ({
               </div>
 
               <div className="vs-ai-field">
-                <span className="vs-ai-field-label">Aspect Ratio</span>
+                <span className="vs-ai-field-label">Aspect ratio</span>
                 <div className="vs-ai-ratio-row">
                   {ASPECT_OPTIONS.map((opt) => (
                     <button

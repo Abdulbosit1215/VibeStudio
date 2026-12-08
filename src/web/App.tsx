@@ -80,7 +80,7 @@ export const App: React.FC = () => {
   } | null>(null);
   const [selectedElementSummary, setSelectedElementSummary] = useState<string | undefined>(undefined);
 
-  // Built-in Free AI Assistant & Free Image Studio drawer state
+  // Built-in Free AI Assistant & Image studio drawer state
   const [aiOpen, setAiOpen] = useState(() => new URLSearchParams(window.location.search).get('ai') === '1');
   const [aiTab, setAiTab] = useState<'chat' | 'image'>(() =>
     new URLSearchParams(window.location.search).get('aiTab') === 'image' ? 'image' : 'chat',
@@ -336,7 +336,7 @@ export const App: React.FC = () => {
       : 'Website';
 
   return (
-    <div className="vs-shell">
+    <div className={`vs-shell ${aiOpen ? 'ai-open' : ''}`}>
       <header className="vs-topbar">
         <div className="vs-topbar-left">
           <div className="vs-logo" aria-label="VibeStudio">

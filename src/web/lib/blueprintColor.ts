@@ -64,7 +64,7 @@ export function blueprintVars(hex: string): React.CSSProperties {
 
 /** Appends the colour to a brief so the agent builds what the preview showed. */
 export function withBlueprintColor(spec: string, hex: string): string {
-  return `${spec.trimEnd()}\n\nSECTION COLOUR: use ${hex} as this section's accent (main button, highlights, active and focus states) with ${textOn(hex)} text on it. Keep every other colour from the site's existing palette, and keep text contrast at 4.5:1 or better.`;
+  return `${spec.trimEnd()}\n\nSECTION COLOR: use ${hex} as this section's accent (main button, highlights, active and focus states) with ${textOn(hex)} text on it. Keep every other color from the site's existing palette, and keep text contrast at 4.5:1 or better.`;
 }
 
 function read(): string {

@@ -14,10 +14,10 @@ export const BlueprintColorBar: React.FC<{ color: string; onChange: (hex: string
   const isCustom = !BLUEPRINT_SWATCHES.some((s) => s.hex === color);
 
   return (
-    <div className="vs-bp-color" role="group" aria-label="Section colour">
+    <div className="vs-bp-color" role="group" aria-label="Section color">
       <div className="vs-bp-color-text">
-        <strong>Section colour</strong>
-        <span>Recolours every preview, and your agent builds with it.</span>
+        <strong>Section color</strong>
+        <span>Recolors every preview, and your agent builds with it.</span>
       </div>
       <div className="vs-bp-color-controls">
         <div className="vs-bp-swatches">
@@ -37,14 +37,14 @@ export const BlueprintColorBar: React.FC<{ color: string; onChange: (hex: string
           ))}
           <label
             className={`vs-bp-swatch vs-bp-custom${isCustom ? ' on' : ''}`}
-            title="Custom colour"
+            title="Custom color"
             style={isCustom ? { background: color, color: textOn(color) } : undefined}
           >
             {isCustom ? <Check size={13} strokeWidth={3} /> : <span aria-hidden="true">+</span>}
             <input
               type="color"
               value={color}
-              aria-label="Custom colour"
+              aria-label="Custom color"
               onChange={(e) => onChange(e.target.value)}
             />
           </label>
@@ -54,7 +54,7 @@ export const BlueprintColorBar: React.FC<{ color: string; onChange: (hex: string
           value={draft}
           spellCheck={false}
           maxLength={7}
-          aria-label="Hex colour"
+          aria-label="Hex color"
           onChange={(e) => setDraft(e.target.value)}
           onBlur={commit}
           onKeyDown={(e) => {

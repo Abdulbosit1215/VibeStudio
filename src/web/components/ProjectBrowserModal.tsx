@@ -1,4 +1,5 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useDialogFocus } from './Modal';
 import {
   ArrowUp,
   ChevronRight,
@@ -127,6 +128,9 @@ export const ProjectBrowserModal: React.FC<ProjectBrowserModalProps> = ({
     !search.trim() || f.name.toLowerCase().includes(search.trim().toLowerCase()),
   );
 
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(dialogRef, onClose);
+
   const renderKindBadge = (kind: FolderEntry['projectKind']) => {
     if (kind === 'website') return <span className="vs-kind-badge web">Website</span>;
     if (kind === 'video') return <span className="vs-kind-badge video">Video</span>;
@@ -136,12 +140,20 @@ export const ProjectBrowserModal: React.FC<ProjectBrowserModalProps> = ({
 
   return (
     <div className="vs-modal-backdrop" onClick={onClose}>
-      <div className="vs-project-modal" onClick={(e) => e.stopPropagation()}>
+      <div
+        ref={dialogRef}
+        className="vs-project-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="vs-project-modal-title"
+        tabIndex={-1}
+        onClick={(e) => e.stopPropagation()}
+      >
         {/* Header */}
         <div className="vs-modal-header">
           <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
             <FolderOpen size={16} color="currentColor" />
-            <strong style={{ fontSize: 14 }}>Choose Project or Live Website</strong>
+            <h2 id="vs-project-modal-title" className="vs-modal-title">Open a project</h2>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <button
@@ -149,7 +161,7 @@ export const ProjectBrowserModal: React.FC<ProjectBrowserModalProps> = ({
               disabled={pickingNative}
               onClick={handleNativePick}
             >
-              <HardDrive size={13} /> {pickingNative ? 'Waiting for dialog...' : 'Browse Windows Folder...'}
+              <HardDrive size={13} /> {pickingNative ? 'Waiting for the folder picker…' : 'Choose a folder…'}
             </button>
             <button className="vs-icon-btn-sm" onClick={onClose} aria-label="Close">
               <X size={15} />
@@ -162,7 +174,7 @@ export const ProjectBrowserModal: React.FC<ProjectBrowserModalProps> = ({
           {/* Left Rail: Quick Places, Running Servers, Recent */}
           <aside className="vs-project-rail">
             <div className="vs-rail-group">
-              <div className="vs-rail-label">Quick Places</div>
+              <div className="vs-rail-label">Places</div>
               {(browse?.quickPlaces || []).map((qp) => (
                 <button
                   key={qp.path}
@@ -177,7 +189,7 @@ export const ProjectBrowserModal: React.FC<ProjectBrowserModalProps> = ({
 
             <div className="vs-rail-group">
               <div className="vs-rail-label" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span>Running Local Apps</span>
+                <span>Running dev servers</span>
                 <button className="vs-icon-btn-sm" style={{ width: 20, height: 20 }} title="Rescan ports" onClick={refreshMeta}>
                   <RefreshCw size={11} />
                 </button>
@@ -262,7 +274,7 @@ export const ProjectBrowserModal: React.FC<ProjectBrowserModalProps> = ({
                     className="vs-btn vs-btn-primary vs-btn-sm"
                     onClick={() => onSelect({ rootDir: browse.currentDir, devUrl: '' })}
                   >
-                    Open This Folder
+                    Open this folder
                   </button>
                 )}
               </div>
@@ -276,7 +288,7 @@ export const ProjectBrowserModal: React.FC<ProjectBrowserModalProps> = ({
                 </div>
               ) : filteredFolders.length === 0 ? (
                 <div style={{ padding: 30, textAlign: 'center', color: 'var(--text-muted)' }}>
-                  No subfolders here. Click <b>Open This Folder</b> above to open this directory.
+                  No folders inside. Use <b>Open this folder</b> to open this one.
                 </div>
               ) : (
                 <div className="vs-explorer-grid">
@@ -351,10 +363,11 @@ export const ProjectBrowserModal: React.FC<ProjectBrowserModalProps> = ({
                 style={{ flex: 1, fontSize: 12 }}
                 value={devUrlDraft}
                 onChange={(e) => setDevUrlDraft(e.target.value)}
-                placeholder="Or attach a running dev URL (e.g. http://localhost:5173 or http://localhost:3000)"
+                placeholder="Or open a running dev server, like http://localhost:5173"
+                aria-label="Dev server address"
               />
               <button type="submit" className="vs-btn vs-btn-sm" disabled={!devUrlDraft.trim()}>
-                Connect Live URL
+                Open
               </button>
             </form>
           </div>

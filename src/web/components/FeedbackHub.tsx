@@ -1,15 +1,6 @@
-import React, { useState } from 'react';
-import {
-  CheckCircle2,
-  ClipboardCopy,
-  Crosshair,
-  Film,
-  Inbox,
-  Send,
-  Trash2,
-  X,
-  Inbox as InboxIcon,
-} from 'lucide-react';
+import React, { useId, useState } from 'react';
+import { CheckCircle2, ClipboardCopy, Crosshair, Film, Inbox, Send, Trash2 } from 'lucide-react';
+import { Modal } from './Modal';
 import type {
   ActiveClipSnapshot,
   AnnotationMark,
@@ -68,14 +59,17 @@ interface ShowAgentModalProps {
 }
 
 const CATEGORIES: Array<{ id: FeedbackCategory; label: string }> = [
-  { id: 'design', label: 'Design / Style' },
-  { id: 'layout', label: 'Wrong Layout' },
-  { id: 'copy', label: 'Text / Font' },
-  { id: 'bug', label: 'Broken / Bug' },
-  { id: 'video-timing', label: 'Video Timing / Cut' },
-  { id: 'audio', label: 'Audio / Sound' },
+  { id: 'design', label: 'Design' },
+  { id: 'layout', label: 'Layout' },
+  { id: 'copy', label: 'Text' },
+  { id: 'bug', label: 'Bug' },
+  { id: 'video-timing', label: 'Timing or cut' },
+  { id: 'audio', label: 'Audio' },
   { id: 'other', label: 'Other' },
 ];
+
+const categoryLabel = (id: FeedbackCategory) => CATEGORIES.find((c) => c.id === id)?.label ?? id;
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 export const ShowAgentModal: React.FC<ShowAgentModalProps> = ({
   draft,
@@ -89,6 +83,7 @@ export const ShowAgentModal: React.FC<ShowAgentModalProps> = ({
   );
   const [severity, setSeverity] = useState<FeedbackSeverity>('medium');
   const [submitting, setSubmitting] = useState(false);
+  const ids = { title: useId(), priority: useId(), note: useId(), cat: useId() };
 
   const handleSend = async () => {
     setSubmitting(true);
@@ -114,143 +109,98 @@ export const ShowAgentModal: React.FC<ShowAgentModalProps> = ({
     }
   };
 
+  const attached: string[] = [];
+  if (draft.element) attached.push(`Element ${draft.element.selector}`);
+  if (draft.videoContext)
+    attached.push(`Frame ${draft.videoContext.formattedTimecode}, ${plural(draft.videoContext.activeClips.length, 'layer', 'layers')}`);
+  if (draft.marks.length) attached.push(plural(draft.marks.length, 'mark', 'marks'));
+  if (draft.attachedEdits?.length) attached.push(plural(draft.attachedEdits.length, 'visual edit', 'visual edits'));
+
   return (
-    <div className="vs-modal-backdrop" onClick={onClose}>
-      <div className="vs-modal" onClick={(e) => e.stopPropagation()}>
-        <div className="vs-modal-header">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <Send size={15} color="#ef4444" />
-            <strong>One-Click Show My Agent</strong>
-            <span className="vs-badge">
-              {draft.workspace === 'web' ? 'Web Studio' : 'Video Studio'}
-            </span>
-          </div>
-          <button className="vs-btn vs-btn-icon" onClick={onClose}>
-            <X size={14} />
-          </button>
-        </div>
-
-        <div className="vs-modal-body">
-          {draft.screenshotDataUrl && (
-            <div
-              style={{
-                background: 'var(--bg-canvas)',
-                border: '1px solid var(--border-subtle)',
-                borderRadius: 8,
-                overflow: 'hidden',
-                maxHeight: 220,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <img
-                src={draft.screenshotDataUrl}
-                alt="Annotated Capture"
-                style={{ maxWidth: '100%', maxHeight: 220, objectFit: 'contain' }}
-              />
-            </div>
-          )}
-
-          {/* Auto-attached exact context summary */}
-          <div
-            style={{
-              background: 'var(--bg-control)',
-              border: '1px solid var(--border-subtle)',
-              borderRadius: 7,
-              padding: '8px 10px',
-              fontSize: 11.5,
-              display: 'flex',
-              flexWrap: 'wrap',
-              gap: 8,
-            }}
-          >
-            {draft.element && (
-              <span className="vs-badge vs-mono" style={{ color: 'var(--accent-text)' }}>
-                Element: {draft.element.selector}
-              </span>
-            )}
-            {draft.videoContext && (
-              <span className="vs-badge vs-mono" style={{ color: '#fde68a' }}>
-                Frame: {draft.videoContext.formattedTimecode} (#{draft.videoContext.frameNumber}) ·{' '}
-                {draft.videoContext.activeClips.length} active layers
-              </span>
-            )}
-            {draft.marks.length > 0 && (
-              <span className="vs-badge open">{draft.marks.length} red canvas mark(s)</span>
-            )}
-            {draft.attachedEdits && draft.attachedEdits.length > 0 && (
-              <span className="vs-badge resolved">
-                {draft.attachedEdits.length} live visual diff(s) attached
-              </span>
-            )}
-          </div>
-
-          <div className="vs-field">
-            <label>Category</label>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
-              {CATEGORIES.map((c) => (
-                <button
-                  key={c.id}
-                  className={`vs-btn vs-btn-sm ${category === c.id ? 'active' : ''}`}
-                  onClick={() => setCategory(c.id)}
-                >
-                  {c.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="vs-grid-2">
-            <div className="vs-field">
-              <label>Short Title</label>
-              <input
-                className="vs-input"
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                placeholder="e.g. Change CTA button color & font"
-              />
-            </div>
-            <div className="vs-field">
-              <label>Priority</label>
-              <select
-                className="vs-select"
-                value={severity}
-                onChange={(e) => setSeverity(e.target.value as FeedbackSeverity)}
-              >
-                <option value="high">High — Fix right away</option>
-                <option value="medium">Medium — Standard change</option>
-                <option value="low">Low — Nice polish</option>
-              </select>
-            </div>
-          </div>
-
-          <div className="vs-field">
-            <label>Tell your coding agent what you didn&apos;t like &amp; what to change</label>
-            <textarea
-              rows={3}
-              className="vs-textarea"
-              autoFocus
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              placeholder="Example: I don't like this dark button color — make it match my tested diff, bump font weight to 700, and fix the overlap I boxed in red."
-            />
-          </div>
-        </div>
-
-        <div className="vs-modal-footer">
-          <span style={{ fontSize: 11.5, color: 'var(--text-muted)', marginRight: 'auto' }}>
-            Saves to live MCP queue (Antigravity / Claude Code / Codex / OpenCode) + copies prompt to clipboard.
-          </span>
+    <Modal
+      title="Show my agent"
+      icon={<Send size={15} aria-hidden />}
+      onClose={onClose}
+      footer={
+        <>
+          <span className="vs-sa-hint">Saved to your agent inbox and copied, ready to paste.</span>
           <button className="vs-btn" onClick={onClose}>
             Cancel
           </button>
           <button className="vs-btn vs-btn-agent" disabled={submitting} onClick={handleSend}>
-            <Send size={13} /> {submitting ? 'Sending...' : 'Send to Agent & Copy Prompt'}
+            <Send size={13} aria-hidden /> {submitting ? 'Sending…' : 'Send to agent'}
           </button>
+        </>
+      }
+    >
+      {draft.screenshotDataUrl && (
+        <figure className="vs-sa-shot">
+          <img src={draft.screenshotDataUrl} alt="Capture of what you marked" />
+        </figure>
+      )}
+
+      {attached.length > 0 && (
+        <p className="vs-sa-attached">
+          <span>Attached:</span> {attached.join(' · ')}
+        </p>
+      )}
+
+      <div className="vs-field">
+        <span className="vs-field-label" id={ids.cat}>What kind of change</span>
+        <div className="vs-sa-cats" role="radiogroup" aria-labelledby={ids.cat}>
+          {CATEGORIES.map((c) => (
+            <button
+              key={c.id}
+              role="radio"
+              aria-checked={category === c.id}
+              className={`vs-btn vs-btn-sm ${category === c.id ? 'active' : ''}`}
+              onClick={() => setCategory(c.id)}
+            >
+              {c.label}
+            </button>
+          ))}
         </div>
       </div>
-    </div>
+
+      <div className="vs-grid-2">
+        <div className="vs-field">
+          <label htmlFor={ids.title}>Title</label>
+          <input
+            id={ids.title}
+            className="vs-input"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder="Make the signup button stand out"
+          />
+        </div>
+        <div className="vs-field">
+          <label htmlFor={ids.priority}>Priority</label>
+          <select
+            id={ids.priority}
+            className="vs-select"
+            value={severity}
+            onChange={(e) => setSeverity(e.target.value as FeedbackSeverity)}
+          >
+            <option value="high">High, fix it first</option>
+            <option value="medium">Medium</option>
+            <option value="low">Low, polish</option>
+          </select>
+        </div>
+      </div>
+
+      <div className="vs-field">
+        <label htmlFor={ids.note}>What should change?</label>
+        <textarea
+          id={ids.note}
+          rows={3}
+          className="vs-textarea"
+          autoFocus
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+          placeholder="Make this button match my edit, set the text to bold, and fix the overlap I boxed."
+        />
+      </div>
+    </Modal>
   );
 };
 
@@ -261,6 +211,12 @@ interface AgentInboxProps {
   onDelete: (id: string) => void;
   onJumpToFeedback: (packet: FeedbackPacket) => void;
 }
+
+const FILTERS = [
+  { id: 'all', label: 'All' },
+  { id: 'open', label: 'Open' },
+  { id: 'resolved', label: 'Resolved' },
+] as const;
 
 export const AgentInboxView: React.FC<AgentInboxProps> = ({
   feedback,
@@ -276,183 +232,111 @@ export const AgentInboxView: React.FC<AgentInboxProps> = ({
     if (filter === 'resolved') return f.status === 'resolved';
     return true;
   });
+  const openCount = feedback.filter((f) => f.status !== 'resolved').length;
 
   return (
-    <div className="vs-workspace" style={{ flexDirection: 'column', padding: 18, overflowY: 'auto' }}>
-      <div
-        style={{
-          maxWidth: 1080,
-          width: '100%',
-          margin: '0 auto',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 14,
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+    <div className="vs-workspace vs-inbox">
+      <div className="vs-inbox-inner">
+        <header className="vs-inbox-head">
           <div>
-            <h2 style={{ fontSize: 17, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 8 }}>
-              <Inbox size={18} color="currentColor" /> Agent inbox
-            </h2>
-            <p style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 3 }}>
+            <h1>Agent inbox</h1>
+            <p>
               Notes you pinned for your coding agent. Connected agents read them with{' '}
-              <code className="vs-mono" style={{ color: 'var(--accent-text)' }}>
-                vibestudio_get_feedback
-              </code>
-              ; for a chat in the browser, copy a note and paste it.
+              <code className="vs-mono">vibestudio_get_feedback</code>. For an agent in a browser chat, copy a note and
+              paste it.
             </p>
           </div>
-          <div className="vs-segmented">
-            {(['all', 'open', 'resolved'] as const).map((k) => (
+          <div className="vs-segmented" role="group" aria-label="Show notes">
+            {FILTERS.map((f) => (
               <button
-                key={k}
-                className={`vs-seg-btn ${filter === k ? 'active' : ''}`}
-                style={{ textTransform: 'capitalize' }}
-                onClick={() => setFilter(k)}
+                key={f.id}
+                className={`vs-seg-btn ${filter === f.id ? 'active' : ''}`}
+                aria-pressed={filter === f.id}
+                onClick={() => setFilter(f.id)}
               >
-                {k}
+                {f.label}
+                {f.id === 'open' && openCount > 0 && <span className="vs-inbox-count">{openCount}</span>}
               </button>
             ))}
           </div>
-        </div>
+        </header>
 
         {items.length === 0 ? (
           <div className="vs-empty">
             <div className="vs-empty-icon">
-              <InboxIcon size={20} />
+              <Inbox size={20} aria-hidden />
             </div>
-            <h3>{filter === 'resolved' ? 'Nothing resolved yet' : 'Your agent inbox is empty'}</h3>
+            <h3>
+              {filter === 'resolved' ? 'Nothing resolved yet' : filter === 'open' ? 'No open notes' : 'No notes yet'}
+            </h3>
             <p>
-              Pin, box, or arrow anything on your site or on a video frame, then press <b>Show My Agent</b>. Each note lands
-              here and in your coding agent through MCP.
+              Pin, box or arrow anything on your site or on a video frame, then press <b>Show my agent</b>. The note
+              shows up here and in your coding agent.
             </p>
           </div>
         ) : (
-          items.map((item) => (
-            <div
-              key={item.id}
-              style={{
-                background: 'var(--bg-surface)',
-                border: '1px solid var(--border-subtle)',
-                borderRadius: 10,
-                padding: 14,
-                display: 'grid',
-                gridTemplateColumns: item.screenshotUrl ? '230px 1fr' : '1fr',
-                gap: 14,
-              }}
-            >
-              {item.screenshotUrl && (
-                <div
-                  style={{
-                    background: 'var(--bg-canvas)',
-                    border: '1px solid var(--border-subtle)',
-                    borderRadius: 7,
-                    overflow: 'hidden',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    maxHeight: 165,
-                  }}
-                >
-                  <img
-                    src={item.screenshotUrl}
-                    alt={item.title}
-                    style={{ width: '100%', height: '100%', objectFit: 'contain' }}
-                  />
-                </div>
-              )}
-
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 7, flexWrap: 'wrap' }}>
-                    <span className={`vs-badge ${item.status === 'resolved' ? 'resolved' : 'open'}`}>
-                      {item.status.charAt(0).toUpperCase() + item.status.slice(1)}
-                    </span>
-                    <span className="vs-badge">{item.workspace === 'web' ? 'Web' : 'Video'}</span>
-                    <span className="vs-badge">{item.category}</span>
-                    <strong style={{ fontSize: 13.5 }}>{item.title}</strong>
+          <ul className="vs-inbox-list">
+            {items.map((item) => {
+              const resolved = item.status === 'resolved';
+              const meta: string[] = [item.workspace === 'web' ? 'Website' : 'Video', categoryLabel(item.category)];
+              if (item.videoContext) meta.push(`${item.videoContext.formattedTimecode}, frame ${item.videoContext.frameNumber}`);
+              if (item.attachedEdits.length) meta.push(plural(item.attachedEdits.length, 'visual edit', 'visual edits'));
+              if (item.screenshotPath) meta.push('Screenshot saved');
+              return (
+                <li key={item.id} className={`vs-inbox-item ${item.screenshotUrl ? 'has-shot' : ''}`}>
+                  {item.screenshotUrl && (
+                    <div className="vs-inbox-shot">
+                      <img src={item.screenshotUrl} alt="" />
+                    </div>
+                  )}
+                  <div className="vs-inbox-body">
+                    <div className="vs-inbox-title">
+                      <span className={`vs-badge ${resolved ? 'resolved' : 'open'}`}>{resolved ? 'Resolved' : 'Open'}</span>
+                      <h2>{item.title}</h2>
+                    </div>
+                    <p className="vs-inbox-meta">{meta.join(' · ')}</p>
+                    {item.note && <p className="vs-inbox-note">{item.note}</p>}
+                    {item.element && (
+                      <code className="vs-mono vs-inbox-selector" title="Element on the page">
+                        {item.element.selector}
+                      </code>
+                    )}
+                    {item.resolution && (
+                      <p className="vs-inbox-resolution">
+                        <CheckCircle2 size={13} aria-hidden />
+                        <span>
+                          <strong>Resolved{item.resolution.resolvedBy ? ` by ${item.resolution.resolvedBy}` : ''}.</strong>{' '}
+                          {item.resolution.summary}
+                        </span>
+                      </p>
+                    )}
+                    <div className="vs-inbox-actions">
+                      <button className="vs-btn vs-btn-primary vs-btn-sm" onClick={() => onCopyPrompt(item)}>
+                        <ClipboardCopy size={12} aria-hidden /> Copy for agent
+                      </button>
+                      <button className="vs-btn vs-btn-sm" onClick={() => onJumpToFeedback(item)}>
+                        {item.workspace === 'web' ? <Crosshair size={12} aria-hidden /> : <Film size={12} aria-hidden />}{' '}
+                        Show where
+                      </button>
+                      {!resolved && (
+                        <button className="vs-btn vs-btn-sm" onClick={() => onResolve(item.id)}>
+                          <CheckCircle2 size={12} aria-hidden /> Mark resolved
+                        </button>
+                      )}
+                      <button
+                        className="vs-btn vs-btn-icon vs-inbox-delete"
+                        aria-label={`Delete note: ${item.title}`}
+                        title="Delete note"
+                        onClick={() => onDelete(item.id)}
+                      >
+                        <Trash2 size={13} aria-hidden />
+                      </button>
+                    </div>
                   </div>
-                  <span className="vs-mono" style={{ fontSize: 10.5, color: 'var(--text-muted)' }}>
-                    {item.id}
-                  </span>
-                </div>
-
-                {item.note && (
-                  <p style={{ fontSize: 12.5, color: 'var(--text-primary)', lineHeight: 1.5 }}>
-                    {item.note}
-                  </p>
-                )}
-
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                  {item.element && (
-                    <span className="vs-badge vs-mono" style={{ color: 'var(--accent-text)' }}>
-                      {item.element.selector}
-                    </span>
-                  )}
-                  {item.videoContext && (
-                    <span className="vs-badge vs-mono" style={{ color: '#fde68a' }}>
-                      {item.videoContext.formattedTimecode} (Frame #{item.videoContext.frameNumber})
-                    </span>
-                  )}
-                  {item.attachedEdits.length > 0 && (
-                    <span className="vs-badge">{item.attachedEdits.length} visual diff(s)</span>
-                  )}
-                  {item.screenshotPath && (
-                    <span className="vs-badge vs-mono" title={item.screenshotPath}>
-                      PNG capture saved
-                    </span>
-                  )}
-                </div>
-
-                {item.resolution && (
-                  <div
-                    style={{
-                      background: 'rgba(16, 185, 129, 0.1)',
-                      border: '1px solid rgba(16, 185, 129, 0.35)',
-                      borderRadius: 6,
-                      padding: '6px 9px',
-                      fontSize: 12,
-                      color: 'var(--accent-success-text)',
-                    }}
-                  >
-                    <strong>Resolved{item.resolution.resolvedBy ? ` by ${item.resolution.resolvedBy}` : ''}:</strong>{' '}
-                    {item.resolution.summary}
-                  </div>
-                )}
-
-                <div style={{ display: 'flex', gap: 6, marginTop: 'auto', paddingTop: 4 }}>
-                  <button
-                    className="vs-btn vs-btn-primary vs-btn-sm"
-                    onClick={() => onCopyPrompt(item)}
-                  >
-                    <ClipboardCopy size={12} /> Copy Agent Prompt
-                  </button>
-                  <button
-                    className="vs-btn vs-btn-sm"
-                    onClick={() => onJumpToFeedback(item)}
-                  >
-                    {item.workspace === 'web' ? <Crosshair size={12} /> : <Film size={12} />} Jump to Location
-                  </button>
-                  {item.status !== 'resolved' && (
-                    <button
-                      className="vs-btn vs-btn-emerald vs-btn-sm"
-                      onClick={() => onResolve(item.id)}
-                    >
-                      <CheckCircle2 size={12} /> Mark Resolved
-                    </button>
-                  )}
-                  <button
-                    className="vs-btn vs-btn-icon"
-                    style={{ marginLeft: 'auto' }}
-                    title="Delete feedback item"
-                    onClick={() => onDelete(item.id)}
-                  >
-                    <Trash2 size={12} color="#f87171" />
-                  </button>
-                </div>
-              </div>
-            </div>
-          ))
+                </li>
+              );
+            })}
+          </ul>
         )}
       </div>
     </div>
