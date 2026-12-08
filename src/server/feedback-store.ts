@@ -1,0 +1,301 @@
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import type {
+  AnnotationMark,
+  FeedbackCategory,
+  FeedbackPacket,
+  FeedbackSeverity,
+  FeedbackStatus,
+  VisualEdit,
+} from '../shared/types.js';
+
+export interface CreateFeedbackInput {
+  workspace: 'web' | 'video';
+  category: FeedbackCategory;
+  severity: FeedbackSeverity;
+  title: string;
+  note: string;
+  targetUrl?: string;
+  viewport?: FeedbackPacket['viewport'];
+  element?: FeedbackPacket['element'];
+  videoContext?: FeedbackPacket['videoContext'];
+  marks?: AnnotationMark[];
+  attachedEdits?: VisualEdit[];
+  timelineDiffSummary?: string[];
+  screenshotDataUrl?: string;
+}
+
+export function getFeedbackFilePath(rootDir: string): string {
+  return path.join(rootDir, '.vibestudio', 'feedback.json');
+}
+
+export function getCapturesDir(rootDir: string): string {
+  return path.join(rootDir, '.vibestudio', 'captures');
+}
+
+export function getActiveSessionPath(): string {
+  return path.join(os.homedir(), '.vibestudio', 'active-session.json');
+}
+
+export interface ActiveSessionRecord {
+  rootDir: string;
+  studioUrl: string;
+  port: number;
+  devUrl?: string;
+  updatedAt: string;
+}
+
+export function writeActiveSession(session: ActiveSessionRecord): void {
+  const p = getActiveSessionPath();
+  fs.mkdirSync(path.dirname(p), { recursive: true });
+  fs.writeFileSync(p, JSON.stringify(session, null, 2), 'utf8');
+}
+
+export function readActiveSession(): ActiveSessionRecord | null {
+  const p = getActiveSessionPath();
+  if (!fs.existsSync(p)) return null;
+  try {
+    return JSON.parse(fs.readFileSync(p, 'utf8')) as ActiveSessionRecord;
+  } catch {
+    return null;
+  }
+}
+
+export function loadFeedbackPackets(rootDir: string): FeedbackPacket[] {
+  const p = getFeedbackFilePath(rootDir);
+  if (!fs.existsSync(p)) return [];
+  try {
+    const parsed = JSON.parse(fs.readFileSync(p, 'utf8'));
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveFeedbackPackets(rootDir: string, packets: FeedbackPacket[]): void {
+  const p = getFeedbackFilePath(rootDir);
+  fs.mkdirSync(path.dirname(p), { recursive: true });
+  fs.writeFileSync(p, JSON.stringify(packets, null, 2), 'utf8');
+}
+
+export function buildAgentPrompt(
+  rootDir: string,
+  packet: Omit<FeedbackPacket, 'agentPrompt'>,
+): string {
+  const lines: string[] = [];
+  lines.push(`# VibeStudio Visual Feedback [${packet.id}]`);
+  lines.push(`- **Project**: \`${rootDir}\``);
+  lines.push(
+    `- **Workspace**: ${packet.workspace === 'web' ? 'Web / App UI' : 'Video / Audio Timeline'} | **Category**: \`${packet.category}\` | **Severity**: \`${packet.severity}\``,
+  );
+  lines.push(`- **Issue**: ${packet.title}`);
+  lines.push('');
+  lines.push('## What I want changed / What looks wrong');
+  lines.push(packet.note || '(See annotated screenshot and diffs below)');
+  lines.push('');
+
+  if (packet.screenshotPath) {
+    lines.push('## Annotated Visual Capture');
+    lines.push(`Inspect the marked screenshot directly at: \`${packet.screenshotPath}\``);
+    lines.push('');
+  }
+
+  if (packet.workspace === 'web') {
+    if (packet.targetUrl || packet.viewport) {
+      lines.push('## Target Context');
+      if (packet.targetUrl) lines.push(`- **URL**: ${packet.targetUrl}`);
+      if (packet.viewport) {
+        lines.push(
+          `- **Viewport**: ${packet.viewport.width}×${packet.viewport.height} (${packet.viewport.preset})`,
+        );
+      }
+      lines.push('');
+    }
+    if (packet.element) {
+      lines.push('## Selected Element');
+      lines.push(`- **CSS Selector**: \`${packet.element.selector}\``);
+      lines.push(`- **Tag**: \`<${packet.element.tag}>\``);
+      if (packet.element.textPreview) {
+        lines.push(`- **Text**: "${packet.element.textPreview.slice(0, 140)}"`);
+      }
+      if (packet.element.sourceHint?.file) {
+        lines.push(
+          `- **Source Hint**: \`${packet.element.sourceHint.file}${packet.element.sourceHint.line ? ':' + packet.element.sourceHint.line : ''}\`${packet.element.sourceHint.component ? ` (${packet.element.sourceHint.component})` : ''}`,
+        );
+      } else if (packet.element.sourceHint?.component) {
+        lines.push(`- **Component**: \`${packet.element.sourceHint.component}\``);
+      }
+      if (packet.element.computedStyles) {
+        const s = packet.element.computedStyles;
+        const summary = [
+          s.color && `color=${s.color}`,
+          s.backgroundColor && `bg=${s.backgroundColor}`,
+          s.fontFamily && `font=${s.fontFamily}`,
+          s.fontSize && `size=${s.fontSize}`,
+          s.fontWeight && `weight=${s.fontWeight}`,
+          s.borderRadius && `radius=${s.borderRadius}`,
+        ]
+          .filter(Boolean)
+          .join(', ');
+        if (summary) lines.push(`- **Computed Styles**: ${summary}`);
+      }
+      lines.push('');
+    }
+  }
+
+  if (packet.workspace === 'video' && packet.videoContext) {
+    const vc = packet.videoContext;
+    lines.push('## Video Frame & Layer Context');
+    lines.push(
+      `- **Timecode**: \`${vc.formattedTimecode}\` (${vc.timecodeSec.toFixed(3)}s · Frame #${vc.frameNumber} @ ${vc.fps}fps)`,
+    );
+    if (vc.selectedClipId) {
+      lines.push(`- **Selected Clip ID**: \`${vc.selectedClipId}\``);
+    }
+    if (vc.activeClips.length > 0) {
+      lines.push('- **Active Layers at this Frame**:');
+      for (const c of vc.activeClips) {
+        lines.push(
+          `  - [${c.trackName}] \`${c.name}\` (${c.kind}${c.src ? ` · ${c.src}` : ''}) · ${c.start.toFixed(2)}s → ${(c.start + c.duration).toFixed(2)}s`,
+        );
+      }
+    }
+    lines.push('');
+  }
+
+  if (packet.marks.length > 0) {
+    lines.push('## On-Canvas Marks');
+    for (const m of packet.marks) {
+      const pctX = Math.round(m.x * 100);
+      const pctY = Math.round(m.y * 100);
+      lines.push(
+        `- **${m.kind.toUpperCase()}** at (${pctX}%, ${pctY}%)${m.label ? `: "${m.label}"` : ''}`,
+      );
+    }
+    lines.push('');
+  }
+
+  if (packet.attachedEdits.length > 0) {
+    lines.push('## Live Visual Diffs Already Tested in Studio');
+    for (const edit of packet.attachedEdits) {
+      if (edit.mode === 'text') {
+        lines.push(
+          `- \`${edit.selector}\` text: \`"${edit.before}"\` → \`"${edit.after}"\``,
+        );
+      } else {
+        lines.push(
+          `- \`${edit.selector}\` \`${edit.property}\`: \`${edit.before || '(unset)'}\` → \`${edit.after}\``,
+        );
+      }
+    }
+    lines.push('');
+  }
+
+  if (packet.timelineDiffSummary && packet.timelineDiffSummary.length > 0) {
+    lines.push('## Timeline & Audio Layer Changes');
+    for (const item of packet.timelineDiffSummary) {
+      lines.push(`- ${item}`);
+    }
+    lines.push('');
+  }
+
+  lines.push(
+    `After applying the fix in code, call \`vibestudio_resolve_feedback\` with \`id="${packet.id}"\` (if MCP is connected) so VibeStudio updates automatically.`,
+  );
+  return lines.join('\n');
+}
+
+export function createFeedbackPacket(
+  rootDir: string,
+  input: CreateFeedbackInput,
+): FeedbackPacket {
+  const id = `fb_${Date.now().toString(36)}_${crypto.randomBytes(3).toString('hex')}`;
+  const now = new Date().toISOString();
+
+  let screenshotPath: string | undefined;
+  let screenshotUrl: string | undefined;
+
+  if (input.screenshotDataUrl && input.screenshotDataUrl.startsWith('data:image/')) {
+    const match = input.screenshotDataUrl.match(/^data:image\/(png|jpeg|webp);base64,(.+)$/);
+    if (match) {
+      const ext = match[1] === 'jpeg' ? 'jpg' : match[1];
+      const capturesDir = getCapturesDir(rootDir);
+      fs.mkdirSync(capturesDir, { recursive: true });
+      const fileName = `${id}.${ext}`;
+      screenshotPath = path.join(capturesDir, fileName);
+      fs.writeFileSync(screenshotPath, Buffer.from(match[2], 'base64'));
+      screenshotUrl = `/api/captures/${encodeURIComponent(fileName)}`;
+    }
+  }
+
+  const base: Omit<FeedbackPacket, 'agentPrompt'> = {
+    id,
+    createdAt: now,
+    updatedAt: now,
+    status: 'open',
+    workspace: input.workspace,
+    category: input.category,
+    severity: input.severity,
+    title: input.title.trim() || 'Visual change requested',
+    note: input.note.trim(),
+    targetUrl: input.targetUrl,
+    viewport: input.viewport,
+    element: input.element,
+    videoContext: input.videoContext,
+    marks: input.marks || [],
+    attachedEdits: input.attachedEdits || [],
+    timelineDiffSummary: input.timelineDiffSummary,
+    screenshotPath,
+    screenshotUrl,
+  };
+
+  const packet: FeedbackPacket = {
+    ...base,
+    agentPrompt: buildAgentPrompt(rootDir, base),
+  };
+
+  const all = loadFeedbackPackets(rootDir);
+  all.unshift(packet);
+  saveFeedbackPackets(rootDir, all);
+  return packet;
+}
+
+export function updateFeedbackStatus(
+  rootDir: string,
+  id: string,
+  status: FeedbackStatus,
+  resolution?: { summary: string; resolvedBy?: string; filesChanged?: string[] },
+): FeedbackPacket | null {
+  const all = loadFeedbackPackets(rootDir);
+  const idx = all.findIndex((f) => f.id === id);
+  if (idx === -1) return null;
+
+  const updated: FeedbackPacket = {
+    ...all[idx],
+    status,
+    updatedAt: new Date().toISOString(),
+    resolution:
+      status === 'resolved' && resolution
+        ? {
+            resolvedAt: new Date().toISOString(),
+            resolvedBy: resolution.resolvedBy,
+            summary: resolution.summary,
+            filesChanged: resolution.filesChanged,
+          }
+        : all[idx].resolution,
+  };
+
+  all[idx] = updated;
+  saveFeedbackPackets(rootDir, all);
+  return updated;
+}
+
+export function deleteFeedbackPacket(rootDir: string, id: string): boolean {
+  const all = loadFeedbackPackets(rootDir);
+  const next = all.filter((f) => f.id !== id);
+  if (next.length === all.length) return false;
+  saveFeedbackPackets(rootDir, next);
+  return true;
+}

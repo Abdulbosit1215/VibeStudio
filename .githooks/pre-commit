@@ -1,0 +1,3 @@
+#!/bin/sh
+# Blocks commits that contain API keys, tokens or secret files.
+node scripts/check-secrets.mjs --staged || exit 1

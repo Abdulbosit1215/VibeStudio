@@ -1,0 +1,566 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Ledger · client desk</title>
+<!--
+  Ledger — a single-file client CRM for freelancers and small studios, from the VibeStudio store.
+  Views: Overview, Clients, Projects, Time, Invoices (with a printable invoice).
+  Data lives in localStorage ("ledger:v1"). Replace the `db` object with API calls to add a backend.
+  No dependencies. Free to use in any project, no attribution required.
+-->
+<style>
+/* Quiet UI kit: monochrome surfaces, one hairline, colour only for change (up/down). */
+:root, :root[data-theme="dark"] {
+  --bg: #09090a; --main: #0f0f10; --panel: #151517; --panel-2: #1c1c1f; --hover: #202024;
+  --line: #232326; --line-2: #2f2f34; --ink: #ededee; --ink-2: #a1a1a7; --ink-3: #6c6c73;
+  --hi: #f4f4f5; --hi-ink: #0b0b0c; --up: #34d399; --down: #f87171; --warn: #fbbf24;
+  --g1: #f4f4f5; --g2: #a1a1a7; --g3: #5c5c63; --g4: #34343a;
+  --shadow: 0 16px 40px rgb(0 0 0 / 0.55); color-scheme: dark;
+  --r: 14px; --r-sm: 9px;
+  --font: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+:root[data-theme="light"] {
+  --bg: #efeff1; --main: #fafafa; --panel: #ffffff; --panel-2: #f4f4f5; --hover: #ececee;
+  --line: #e6e6e9; --line-2: #d6d6db; --ink: #111113; --ink-2: #55555c; --ink-3: #8b8b93;
+  --hi: #111113; --hi-ink: #ffffff; --up: #059669; --down: #dc2626; --warn: #b45309;
+  --g1: #111113; --g2: #6b6b73; --g3: #b4b4bb; --g4: #dcdce0;
+  --shadow: 0 16px 40px rgb(20 20 30 / 0.14); color-scheme: light;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--bg); color: var(--ink); font: 14px/1.45 var(--font); -webkit-font-smoothing: antialiased; }
+button, input, select, textarea { font: inherit; color: inherit; }
+a { color: inherit; }
+.num { font-variant-numeric: tabular-nums; }
+:focus-visible { outline: 2px solid var(--ink-2); outline-offset: 2px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.muted { color: var(--ink-3); }
+svg.i { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Shell: the sidebar wraps above the content when the window is narrow (no breakpoints). */
+.shell { display: flex; flex-wrap: wrap; min-height: 100%; align-items: stretch; }
+.side { flex: 1 1 236px; max-width: 100%; display: flex; flex-direction: column; gap: 14px; padding: 18px 14px; }
+.main { flex: 999 1 600px; min-width: 0; margin: 8px; display: flex; flex-direction: column; background: var(--main); border: 1px solid var(--line); border-radius: 18px; }
+.brand { display: flex; align-items: center; gap: 10px; padding: 2px 8px; font-weight: 600; letter-spacing: -0.01em; }
+.brand-mark { width: 26px; height: 26px; border-radius: 8px; background: var(--hi); color: var(--hi-ink); display: grid; place-items: center; font-size: 13px; font-weight: 700; }
+.side-search { display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 10px; border-radius: 11px; background: var(--panel); border: 1px solid var(--line); color: var(--ink-3); }
+.side-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; color: var(--ink); }
+.side-search input::placeholder { color: var(--ink-3); }
+kbd { font: 11px/16px var(--font); padding: 0 6px; border: 1px solid var(--line-2); border-radius: 5px; color: var(--ink-3); }
+.nav-label { padding: 6px 10px 2px; font-size: 12.5px; color: var(--ink-3); }
+.nav { display: flex; flex-wrap: wrap; gap: 2px; }
+.nav a, .nav button { flex: 1 1 180px; display: flex; align-items: center; gap: 11px; height: 38px; padding: 0 10px; border: 0; border-radius: 10px; background: none; color: var(--ink-2); text-decoration: none; cursor: pointer; text-align: left; }
+.nav a:hover, .nav button:hover { background: var(--panel); color: var(--ink); }
+.nav a[aria-current="page"] { background: var(--panel-2); color: var(--ink); font-weight: 500; }
+.nav .count { margin-left: auto; font-size: 12px; color: var(--ink-3); }
+.side-foot { margin-top: auto; }
+
+.top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 18px clamp(16px, 3vw, 28px) 6px; }
+.top h1 { margin: 0 auto 0 0; font-size: 20px; font-weight: 600; letter-spacing: -0.02em; }
+.content { padding: 14px clamp(16px, 3vw, 28px) 28px; display: flex; flex-direction: column; gap: 14px; container-type: inline-size; }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 34px; padding: 0 13px; border: 1px solid var(--line-2); border-radius: var(--r-sm); background: transparent; cursor: pointer; white-space: nowrap; text-decoration: none; font-weight: 500; font-size: 13.5px; }
+.btn:hover { background: var(--panel-2); }
+.btn.primary { background: var(--hi); border-color: transparent; color: var(--hi-ink); }
+.btn.primary:hover { opacity: 0.9; }
+.btn.ghost { border-color: transparent; }
+.btn.danger { color: var(--down); }
+.btn.sm { height: 28px; padding: 0 10px; font-size: 12.5px; border-radius: 8px; }
+.input, select.input, input.input, textarea.input { width: 100%; height: 34px; padding: 0 10px; border: 1px solid var(--line-2); border-radius: var(--r-sm); background: var(--panel); color: var(--ink); }
+textarea.input { height: auto; padding: 8px 10px; resize: vertical; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.toolbar .grow, .grow-x { flex: 1; }
+.chip, .pill { display: inline-flex; align-items: center; gap: 6px; padding: 1px 9px; border-radius: 999px; background: var(--panel-2); color: var(--ink-2); font-size: 12px; white-space: nowrap; }
+.pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--ink-3); }
+.pill.paid::before, .pill.active::before, .pill.done::before { background: var(--up); }
+.pill.overdue::before { background: var(--down); }
+.pill.draft::before, .pill.paused::before, .pill.review::before { background: var(--warn); }
+.pill.sent::before { background: var(--ink-2); }
+.dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: none; }
+.avatar, .mono { width: 28px; height: 28px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 11px; font-weight: 600; flex: none; background: var(--panel-2); color: var(--ink-2); border: 1px solid var(--line-2); }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); }
+.empty { padding: 28px; text-align: center; color: var(--ink-3); }
+
+/* KPI cards */
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 12px; }
+.kpi { padding: 18px 20px; display: flex; flex-direction: column; gap: 10px; }
+.kpi-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; color: var(--ink-2); font-size: 13px; }
+.kpi-value { font-size: clamp(24px, 2.6vw, 30px); font-weight: 600; letter-spacing: -0.03em; line-height: 1.05; }
+.kpi-value small { font-size: 13px; font-weight: 400; letter-spacing: 0; color: var(--ink-3); margin-left: 6px; }
+.delta { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; font-weight: 500; color: var(--ink-2); }
+.delta i { width: 15px; height: 15px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 10px; color: var(--main); background: var(--ink-3); }
+.delta.up i { background: var(--up); } .delta.up { color: var(--up); }
+.delta.down i { background: var(--down); } .delta.down { color: var(--down); }
+.kpi .sub b { font-weight: 500; }
+.kpi .sub b.up { color: var(--up); } .kpi .sub b.down { color: var(--down); }
+.kpi .sub { font-size: 12.5px; color: var(--ink-3); }
+
+/* Cards */
+.grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); gap: 12px; align-items: stretch; }
+.grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 12px; align-items: start; }
+.card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; padding: 18px 20px 4px; }
+.card-head h2 { margin: 0; font-size: 13.5px; font-weight: 500; color: var(--ink-2); }
+.card-head a { font-size: 12.5px; color: var(--ink-3); text-decoration: none; }
+.card-head a:hover { color: var(--ink); }
+.card-big { font-size: 26px; font-weight: 600; letter-spacing: -0.03em; margin-top: 4px; color: var(--ink); }
+.card-body { padding: 10px 20px 18px; }
+.list { display: flex; flex-direction: column; }
+.list-row { display: flex; align-items: center; gap: 11px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.list-row:last-child { border-bottom: 0; }
+.list-row .grow { flex: 1; min-width: 0; }
+.list-row .grow small { display: block; color: var(--ink-3); }
+
+/* Area chart */
+.chart { position: relative; padding: 4px 20px 16px; }
+.chart svg { display: block; width: 100%; height: 240px; overflow: visible; }
+.chart .grid line { stroke: var(--line); stroke-dasharray: 3 4; }
+.chart .axis text { fill: var(--ink-3); font-size: 11.5px; }
+.chart .area { fill: url(#fade); }
+.chart .stroke { fill: none; stroke: var(--g2); stroke-width: 1.6; }
+.chart .cross { stroke: var(--ink-2); stroke-width: 1; }
+.chart .knob { fill: var(--panel); stroke: var(--ink); stroke-width: 2; }
+.chart-tip { position: absolute; pointer-events: none; padding: 8px 11px; border-radius: 10px; background: var(--panel-2); border: 1px solid var(--line-2); box-shadow: var(--shadow); font-size: 12.5px; white-space: nowrap; }
+.chart-tip small { display: block; color: var(--ink-3); margin-bottom: 3px; }
+.chart-tip b { margin-left: 10px; }
+.chart-pill { position: absolute; bottom: 10px; transform: translateX(-50%); padding: 3px 12px; border-radius: 999px; background: var(--hi); color: var(--hi-ink); font-size: 12px; font-weight: 500; pointer-events: none; white-space: nowrap; }
+
+/* Bars */
+.bars { display: flex; align-items: flex-end; gap: clamp(8px, 2vw, 22px); height: 180px; padding: 0 20px; }
+.bars .grp { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 8px; height: 100%; min-width: 0; }
+.bars .cols { flex: 1; width: 100%; display: flex; align-items: flex-end; justify-content: center; gap: 3px; }
+.bars .cols i { flex: 0 1 18px; border-radius: 3px 3px 1px 1px; transform-origin: bottom; animation: rise .7s cubic-bezier(.22,1,.36,1) both; }
+.bars .grp span { font-size: 11.5px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; padding: 2px 20px 12px; font-size: 12.5px; color: var(--ink-2); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 9px; height: 9px; border-radius: 2px; }
+@keyframes rise { from { transform: scaleY(0); } }
+
+/* Segmented status card */
+.tabs-u { display: flex; gap: 4px; padding: 6px 20px 0; border-bottom: 1px solid var(--line); }
+.tabs-u button { flex: 1; border: 0; background: none; padding: 10px 6px; color: var(--ink-3); font-size: 13px; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.tabs-u button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--ink); }
+.segbar { display: flex; gap: 4px; height: 6px; margin: 16px 20px 14px; }
+.segbar i { border-radius: 3px; min-width: 6px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr)); gap: 10px; padding: 0 20px 20px; }
+.tile { padding: 12px 14px; border-radius: 11px; border: 1px solid var(--line); background: var(--main); }
+.tile small { display: flex; align-items: center; gap: 7px; color: var(--ink-3); font-size: 12.5px; }
+.tile b { display: block; font-size: 22px; font-weight: 600; letter-spacing: -0.02em; margin-top: 6px; }
+.tile b span { font-size: 12.5px; font-weight: 400; color: var(--ink-3); margin-left: 5px; letter-spacing: 0; }
+
+/* Tables */
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 11px 14px; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th { font-size: 12.5px; font-weight: 500; color: var(--ink-3); position: sticky; top: 0; background: var(--panel); }
+th button { all: unset; cursor: pointer; }
+th button:focus-visible { outline: 2px solid var(--ink-2); }
+td.r, th.r { text-align: right; }
+tbody tr:hover { background: var(--hover); }
+tbody tr:last-child td { border-bottom: 0; }
+tfoot td { font-weight: 600; border-top: 1px solid var(--line); border-bottom: 0; }
+.person { display: flex; align-items: center; gap: 10px; }
+
+/* Dialog + toast */
+dialog { width: min(560px, calc(100vw - 24px)); padding: 0; border: 1px solid var(--line-2); border-radius: 16px; background: var(--panel); color: var(--ink); box-shadow: var(--shadow); }
+dialog::backdrop { background: rgb(0 0 0 / 0.5); }
+dialog[open] { animation: pop .2s cubic-bezier(.22,1,.36,1); }
+@keyframes pop { from { opacity: 0; transform: translateY(6px) scale(.985); } }
+.dlg-head { display: flex; justify-content: space-between; align-items: center; padding: 16px 20px; border-bottom: 1px solid var(--line); }
+.dlg-head h2 { margin: 0; font-size: 15px; font-weight: 600; }
+.dlg-body { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 12px; padding: 18px 20px; }
+.dlg-body .full { grid-column: 1 / -1; }
+.field { display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; color: var(--ink-2); }
+.dlg-foot { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; padding: 14px 20px; border-top: 1px solid var(--line); }
+.dlg-foot .left { margin-right: auto; }
+.toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); padding: 10px 14px; border-radius: 10px; background: var(--hi); color: var(--hi-ink); box-shadow: var(--shadow); animation: pop .2s cubic-bezier(.22,1,.36,1); z-index: 50; font-size: 13px; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; } }
+
+/* Ledger */
+.head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.head h1 { margin: 0 auto 0 0; font-size: 20px; font-weight: 600; letter-spacing: -0.02em; }
+h2 { margin: 0; font-size: 13.5px; font-weight: 500; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 12px; }
+.client { display: flex; flex-direction: column; gap: 14px; padding: 18px; text-align: left; cursor: pointer; color: var(--ink); }
+.client:hover { border-color: var(--line-2); background: var(--panel-2); }
+.client-top { display: flex; align-items: center; gap: 11px; }
+.client-top b { font-weight: 500; }
+.client dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; margin: 0; font-size: 13px; padding-top: 12px; border-top: 1px solid var(--line); }
+.client dt { color: var(--ink-3); }
+.client dd { margin: 0; text-align: right; }
+.mono { border-radius: 9px; width: 32px; height: 32px; font-size: 13px; }
+.lanes { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(260px, 1fr); gap: 12px; overflow-x: auto; padding-bottom: 4px; }
+.lane { border-radius: var(--r); padding: 6px; display: flex; flex-direction: column; gap: 8px; min-height: 220px; border: 1px dashed transparent; }
+.lane.drop { border-color: var(--line-2); background: var(--panel); }
+.lane h2 { display: flex; justify-content: space-between; padding: 4px 6px; color: var(--ink-2); }
+.proj { display: flex; flex-direction: column; gap: 10px; padding: 13px; cursor: grab; text-align: left; width: 100%; color: var(--ink); }
+.proj:hover { border-color: var(--line-2); background: var(--panel-2); }
+.proj b { font-weight: 500; }
+.progress { height: 4px; border-radius: 2px; background: var(--panel-2); overflow: hidden; }
+.progress i { display: block; height: 100%; background: var(--ink-2); border-radius: 2px; }
+.progress.over i { background: var(--down); }
+.timer { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 14px 16px; }
+.timer .clock { font-size: 26px; font-weight: 600; letter-spacing: -0.02em; min-width: 120px; }
+.timer .input { flex: 1 1 180px; width: auto; }
+.sheet { padding: clamp(18px, 5vw, 48px); display: flex; flex-direction: column; gap: 22px; }
+.sheet-top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; }
+.sheet h1 { margin: 0; font-size: clamp(24px, 3.4vw, 34px); font-weight: 600; letter-spacing: -0.02em; }
+.sheet .to { display: grid; gap: 2px; }
+.lines td input { width: 100%; min-width: 70px; border: 1px solid transparent; border-radius: 6px; background: none; padding: 4px 6px; }
+.lines td input:hover, .lines td input:focus { border-color: var(--line-2); background: var(--panel); }
+.totals { margin-left: auto; width: min(320px, 100%); display: grid; grid-template-columns: 1fr auto; gap: 6px 18px; }
+.totals .grand { font-size: 18px; font-weight: 600; padding-top: 8px; border-top: 1px solid var(--line); }
+.print-only { display: none; }
+@media print {
+  .side, .no-print { display: none !important; }
+  body, .main { background: #fff; color: #000; border: 0; margin: 0; }
+  .content { padding: 0; }
+  .panel { border: 0; }
+  .print-only { display: block; }
+}
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside class="side">
+    <div class="brand"><span class="brand-mark" aria-hidden="true">L</span> Ledger</div>
+    <div>
+      <div class="nav-label">Studio</div>
+      <nav class="nav" aria-label="Sections" id="tabs"></nav>
+    </div>
+    <div class="side-foot">
+      <div class="nav-label">System</div>
+      <div class="nav"><button id="theme" type="button"></button></div>
+    </div>
+  </aside>
+  <div class="main"><main class="content" id="view"></main></div>
+</div>
+<dialog id="dlg"></dialog>
+<script>
+(() => {
+  'use strict';
+  const KEY = 'ledger:v1';
+  const RATE_DEFAULT = 95;
+  const PALETTE = ['#777', '#777', '#777', '#777', '#777', '#777']; // kept for saved data; avatars are neutral now
+  const uid = () => Math.random().toString(36).slice(2, 10);
+  const day = (n = 0) => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
+  const today = day();
+
+  function seed() {
+    const clients = [
+      ['Marigold Bakery', 'Rosa Alvarez', 'rosa@example.com', 85], ['Tidewater Studio', 'Ken Ito', 'ken@example.com', 110],
+      ['Northline Outfitters', 'Aisha Bello', 'aisha@example.com', 95], ['Copperleaf Dental', 'Dr. Paul Grant', 'paul@example.com', 120],
+    ].map(([name, contact, email, rate], i) => ({ id: uid(), name, contact, email, rate, color: PALETTE[i], notes: '' }));
+    const projects = [
+      [0, 'Website refresh', 'active', 60, 42], [0, 'Menu print design', 'review', 12, 11], [1, 'Brand guidelines', 'active', 40, 18],
+      [2, 'Shopify theme', 'active', 80, 86], [2, 'Email templates', 'idea', 16, 0], [3, 'Booking flow', 'review', 30, 26], [3, 'Patient forms', 'done', 20, 19],
+    ].map(([ci, name, status, budget, used]) => ({ id: uid(), clientId: clients[ci].id, name, status, budgetHours: budget, due: day(10 + budget / 4) }));
+    const time = [];
+    projects.forEach((p, pi) => { for (let i = 0; i < 6; i++) if (p.status !== 'idea') time.push({ id: uid(), projectId: p.id, date: day(-i * 3 - pi), hours: [1.5, 2, 3, 0.75, 4, 2.5][(i + pi) % 6], note: ['Design pass', 'Client call', 'Build', 'Revisions', 'QA', 'Planning'][(i + pi) % 6], billed: i > 3 }); });
+    const invoices = [
+      [1, 'INV-1042', 'paid', -40, [['Brand workshop', 6, 110]]], [3, 'INV-1043', 'paid', -26, [['Patient forms', 19, 120]]],
+      [2, 'INV-1044', 'overdue', -12, [['Shopify theme — milestone 1', 30, 95]]], [0, 'INV-1045', 'sent', -3, [['Website refresh — design', 20, 85], ['Stock photography', 1, 140]]],
+      [1, 'INV-1046', 'draft', 0, [['Brand guidelines — phase 1', 10, 110]]],
+    ].map(([ci, number, status, issued, lines]) => ({ id: uid(), clientId: clients[ci].id, number, status, issued: day(issued), due: day(issued + 14), taxPct: 0, lines: lines.map(([desc, qty, rate]) => ({ id: uid(), desc, qty, rate })) }));
+    // older paid invoices so the six-month chart has history
+    for (let m = 1; m <= 5; m++) invoices.push({ id: uid(), clientId: clients[m % 4].id, number: 'INV-10' + (30 + m), status: 'paid', issued: day(-30 * m - 10), due: day(-30 * m + 4), taxPct: 0, lines: [{ id: uid(), desc: 'Monthly retainer', qty: 1, rate: [3200, 4100, 2800, 3600, 4500][m - 1] }] });
+    return { clients, projects, time, invoices, profile: { name: 'Your Studio', email: 'hello@example.com', address: '12 Example Street, Springfield' } };
+  }
+  const db = {
+    load() { try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && d.clients) return d; } catch (e) {} const s = seed(); this.save(s); return s; },
+    save(d) { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) {} },
+  };
+  let data = db.load();
+  const save = () => { db.save(data); render(); };
+
+  const $ = (s, r = document) => r.querySelector(s);
+  const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const money = (n) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(n || 0);
+  const fmt = (s) => s ? new Date(s + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: s.slice(0, 4) === today.slice(0, 4) ? undefined : 'numeric' }) : '—';
+  const client = (id) => data.clients.find((c) => c.id === id);
+  const project = (id) => data.projects.find((p) => p.id === id);
+  const subtotal = (inv) => inv.lines.reduce((a, l) => a + (Number(l.qty) || 0) * (Number(l.rate) || 0), 0);
+  const total = (inv) => subtotal(inv) * (1 + (Number(inv.taxPct) || 0) / 100);
+  const status = (inv) => (inv.status === 'sent' && inv.due < today ? 'overdue' : inv.status);
+  const hoursOn = (pid) => data.time.filter((t) => t.projectId === pid).reduce((a, t) => a + t.hours, 0);
+  const mono = (c) => `<span class="mono" aria-hidden="true">${esc((c?.name || '?')[0])}</span>`;
+  const cap = (t) => String(t || '').charAt(0).toUpperCase() + String(t || '').slice(1);
+  const opts = (list, val) => list.map((o) => { const [v, l] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(v)}" ${v === val ? 'selected' : ''}>${esc(l)}</option>`; }).join('');
+  function toast(m) { const t = document.createElement('div'); t.className = 'toast'; t.role = 'status'; t.textContent = m; document.body.append(t); setTimeout(() => t.remove(), 2000); }
+
+  /* ---------------- quiet ui helpers (icons, area chart, bars) ---------------- */
+  const ICON_PATHS = {
+    grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+    users: '<path d="M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 18.5V20"/><circle cx="10" cy="8" r="3.5"/><path d="M20 20v-1.5a3.5 3.5 0 0 0-2.5-3.35M15.5 4.6a3.5 3.5 0 0 1 0 6.8"/>',
+    columns: '<rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="11" rx="1.5"/><rect x="17" y="4" width="4" height="7" rx="1.5"/>',
+    check: '<rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="m8.5 12 2.5 2.5 4.5-5"/>',
+    inbox: '<path d="M3 13h5l1.5 3h5L16 13h5"/><path d="M5.5 5h13L21 13v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5z"/>',
+    clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+    file: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>',
+    search: '<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4-4"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/>',
+    moon: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
+    reset: '<path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.5"/><path d="M3.5 3.5v5h5"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+  };
+  const icon = (name) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICON_PATHS[name] || ''}</svg>`;
+  const GREYS = ['var(--g1)', 'var(--g2)', 'var(--g3)', 'var(--g4)'];
+
+  /** Area chart with a hover crosshair. points: [{label, tip, value}] */
+  function areaChart(host, points, fmtValue) {
+    const W = Math.max(300, Math.round(host.clientWidth - 40)), H = 240, padL = 44, padB = 30, padT = 10;
+    if (!host._ro && 'ResizeObserver' in window) { host._w = W; host._ro = new ResizeObserver(() => { const w = Math.round(host.clientWidth - 40); if (Math.abs(w - host._w) > 24) { host._w = w; areaChart(host, points, fmtValue); } }); host._ro.observe(host); }
+    const max = Math.max(1, ...points.map((p) => p.value));
+    const step = Math.pow(10, Math.floor(Math.log10(max)));
+    const top = Math.ceil(max / step) * step;
+    const x = (i) => padL + (i * (W - padL - 6)) / Math.max(1, points.length - 1);
+    const y = (v) => padT + (1 - v / top) * (H - padT - padB);
+    const line = points.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(p.value).toFixed(1)}`).join('');
+    const ticks = [0, 0.25, 0.5, 0.75, 1].map((t) => top * t);
+    const every = Math.max(1, Math.ceil(points.length / 6));
+    host.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Chart">
+      <defs><linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".16"/><stop offset=".95" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>
+      <g class="grid">${ticks.map((t) => `<line x1="${padL}" x2="${W}" y1="${y(t)}" y2="${y(t)}"/>`).join('')}</g>
+      <g class="axis">${ticks.map((t) => `<text x="${padL - 10}" y="${y(t) + 4}" text-anchor="end">${fmtValue(t, true)}</text>`).join('')}
+        ${points.map((p, i) => (i % every === 0 || i === points.length - 1) ? `<text x="${x(i)}" y="${H - 8}" text-anchor="middle">${p.label}</text>` : '').join('')}</g>
+      <path class="area" d="${line}L${x(points.length - 1)},${y(0)}L${x(0)},${y(0)}Z"/>
+      <path class="stroke" d="${line}"/>
+      <line class="cross" y1="${padT}" y2="${H - padB}" visibility="hidden"/>
+      <circle class="knob" r="4.5" visibility="hidden"/>
+    </svg><div class="chart-tip" hidden></div><div class="chart-pill" hidden></div>`;
+    host.style.color = 'var(--ink)';
+    const svg = host.querySelector('svg'), cross = svg.querySelector('.cross'), knob = svg.querySelector('.knob');
+    const tip = host.querySelector('.chart-tip'), pill = host.querySelector('.chart-pill');
+    const show = (clientX) => {
+      const r = svg.getBoundingClientRect(); const sx = ((clientX - r.left) / r.width) * W;
+      const i = Math.max(0, Math.min(points.length - 1, Math.round(((sx - padL) / (W - padL - 6)) * (points.length - 1))));
+      const p = points[i], px = x(i), py = y(p.value);
+      cross.setAttribute('x1', px); cross.setAttribute('x2', px); cross.setAttribute('visibility', 'visible');
+      knob.setAttribute('cx', px); knob.setAttribute('cy', py); knob.setAttribute('visibility', 'visible');
+      const hostR = host.getBoundingClientRect(); const left = r.left - hostR.left + (px / W) * r.width; const topPx = r.top - hostR.top + (py / H) * r.height;
+      tip.innerHTML = `<small>${p.tip}</small>Value<b class="num">${fmtValue(p.value)}</b>`; tip.hidden = false;
+      tip.style.left = Math.min(hostR.width - tip.offsetWidth - 8, left + 12) + 'px'; tip.style.top = Math.max(0, topPx - tip.offsetHeight - 10) + 'px';
+      pill.textContent = p.label; pill.hidden = false; pill.style.left = left + 'px';
+    };
+    const hide = () => { cross.setAttribute('visibility', 'hidden'); knob.setAttribute('visibility', 'hidden'); tip.hidden = true; pill.hidden = true; };
+    svg.onpointermove = (e) => show(e.clientX); svg.onpointerleave = hide;
+  }
+
+  /** Grouped bars. groups: [{label, values:[n,...]}], series: [names] */
+  function groupedBars(groups, series, fmtValue) {
+    const max = Math.max(1, ...groups.flatMap((g) => g.values));
+    return `<div class="legend">${series.map((s, i) => `<span><i style="background:${GREYS[i % 4]}"></i>${s}</span>`).join('')}</div>
+      <div class="bars" role="img" aria-label="Bar chart">${groups.map((g) => `<div class="grp"><div class="cols">${g.values.map((v, i) => `<i title="${series[i]}: ${fmtValue(v)}" style="height:${Math.max(2, (v / max) * 100)}%;background:${GREYS[i % 4]}"></i>`).join('')}</div><span>${g.label}</span></div>`).join('')}</div>`;
+  }
+  const delta = (pct) => { if (!isFinite(pct)) return ''; const up = pct >= 0; return `<span class="delta ${up ? 'up' : 'down'}"><i>${up ? '↑' : '↓'}</i>${Math.abs(pct).toFixed(1)}%</span>`; };
+
+  const VIEWS = { overview: ['Overview', overview, 'grid'], clients: ['Clients', clients, 'users'], projects: ['Projects', projects, 'columns'], time: ['Time', timeView, 'clock'], invoices: ['Invoices', invoices, 'file'] };
+  const parse = () => { const [v, id] = location.hash.replace('#/', '').split('/'); return { v: VIEWS[v] ? v : (v === 'invoice' ? 'invoice' : 'overview'), id }; };
+  function render() {
+    const { v, id } = parse();
+    $('#tabs').innerHTML = Object.entries(VIEWS).map(([k, [l]]) => `<a href="#/${k}" ${k === v || (v === 'invoice' && k === 'invoices') ? 'aria-current="page"' : ''}>${icon(VIEWS[k][2])}<span>${l}</span></a>`).join('');
+    const root = $('#view'); root.innerHTML = '';
+    if (v === 'invoice') invoiceSheet(root, id); else VIEWS[v][1](root);
+    document.title = (v === 'invoice' ? 'Invoice' : VIEWS[v][0]) + ' · Ledger';
+  }
+
+  function overview(root) {
+    const outstanding = data.invoices.filter((i) => ['sent', 'overdue'].includes(status(i)));
+    const overdue = data.invoices.filter((i) => status(i) === 'overdue');
+    const unbilledHours = data.time.filter((t) => !t.billed).reduce((a, t) => a + t.hours, 0);
+    const unbilled = data.time.filter((t) => !t.billed).reduce((a, t) => a + t.hours * (client(project(t.projectId)?.clientId)?.rate || RATE_DEFAULT), 0);
+    const months = [...Array(6)].map((_, i) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - (5 - i)); return d.toISOString().slice(0, 7); });
+    const paidBy = months.map((m) => data.invoices.filter((i) => i.status === 'paid' && i.issued.slice(0, 7) === m).reduce((a, i) => a + total(i), 0));
+    const paidTotal = paidBy.reduce((a, b) => a + b, 0);
+    const weekHours = data.time.filter((t) => t.date > day(-7)).reduce((a, t) => a + t.hours, 0);
+    const prevWeekHours = data.time.filter((t) => t.date > day(-14) && t.date <= day(-7)).reduce((a, t) => a + t.hours, 0);
+    const lastM = paidBy[5], prevM = paidBy[4];
+    const dueSoon = data.projects.filter((p) => p.status !== 'done').sort((a, b) => a.due.localeCompare(b.due)).slice(0, 5);
+    const kpi = (label, value, d, sub) => `<div class="panel kpi"><div class="kpi-head"><span>${label}</span>${d}</div><div class="kpi-value num">${value}</div><div class="sub">${sub}</div></div>`;
+    const ch = (a, b) => (b ? ((a - b) / b) * 100 : NaN);
+    root.innerHTML = `
+      <div class="head"><h1>Overview</h1><a class="btn" href="#/time">${icon('clock')}Log time</a><button class="btn primary" id="newinv" type="button">${icon('plus')}New invoice</button></div>
+      <div class="kpis">
+        ${kpi('Outstanding', money(outstanding.reduce((a, i) => a + total(i), 0)), '', `${outstanding.length} invoices waiting`)}
+        ${kpi('Overdue', money(overdue.reduce((a, i) => a + total(i), 0)), overdue.length ? `<span class="delta down"><i>!</i>${overdue.length} late</span>` : '', overdue.length ? esc(overdue.map((i) => i.number).join(', ')) : 'Nothing late')}
+        ${kpi('Unbilled time', money(unbilled), '', `${unbilledHours.toFixed(1)} hours ready to invoice`)}
+        ${kpi('This week', weekHours.toFixed(1) + '<small>hours</small>', delta(ch(weekHours, prevWeekHours)), `<b class="${weekHours >= prevWeekHours ? 'up' : 'down'}">${weekHours >= prevWeekHours ? '+' : '−'}${Math.abs(weekHours - prevWeekHours).toFixed(1)} h</b> vs last week`)}
+      </div>
+      <section class="panel">
+        <div class="card-head"><div><h2>Paid over the last six months</h2><div class="card-big num">${money(paidTotal)}</div></div>${delta(ch(lastM, prevM))}</div>
+        <div class="chart" id="paidchart"></div>
+      </section>
+      <div class="grid-2">
+        <section class="panel"><div class="card-head"><h2>Coming up</h2><a href="#/projects">All projects</a></div><div class="card-body list">
+          ${dueSoon.map((p) => { const used = hoursOn(p.id); return `<div class="list-row">${mono(client(p.clientId))}<div class="grow">${esc(p.name)}<small>${esc(client(p.clientId)?.name)}, due ${fmt(p.due)}, ${used.toFixed(1)} of ${p.budgetHours} h</small></div><span class="pill ${p.status}">${cap(p.status)}</span></div>`; }).join('') || '<p class="muted">No open projects.</p>'}
+        </div></section>
+        <section class="panel"><div class="card-head"><div><h2>Hours by client</h2><div class="card-big num">${data.time.reduce((a, t) => a + t.hours, 0).toFixed(1)} h</div></div></div>
+          ${groupedBars(data.clients.map((c) => { const ts = data.time.filter((t) => project(t.projectId)?.clientId === c.id); return { label: c.name.split(' ')[0], values: [ts.filter((t) => t.billed).reduce((a, t) => a + t.hours, 0), ts.filter((t) => !t.billed).reduce((a, t) => a + t.hours, 0)] }; }), ['Billed', 'Unbilled'], (v) => v.toFixed(1) + ' h')}
+          <div style="height:18px"></div></section>
+      </div>`;
+    areaChart($('#paidchart', root), months.map((m, i) => ({ label: new Date(m + '-15').toLocaleDateString('en-US', { month: 'short' }), tip: new Date(m + '-15').toLocaleDateString('en-US', { month: 'long', year: 'numeric' }), value: paidBy[i] })), (v, axis) => (axis ? (v >= 1000 ? '$' + Math.round(v / 1000) + 'k' : '$' + Math.round(v)) : money(v)));
+    $('#newinv', root).onclick = () => newInvoice();
+  }
+
+  function clients(root) {
+    root.innerHTML = `<div class="head"><h1>Clients</h1><button class="btn primary" id="add" type="button">${icon('plus')}Add client</button></div>
+      <div class="cards">${data.clients.map((c) => {
+        const inv = data.invoices.filter((i) => i.clientId === c.id);
+        const billed = inv.filter((i) => i.status === 'paid').reduce((a, i) => a + total(i), 0);
+        const owed = inv.filter((i) => ['sent', 'overdue'].includes(status(i))).reduce((a, i) => a + total(i), 0);
+        return `<button type="button" class="panel client" data-id="${c.id}"><span class="client-top">${mono(c)}<span><b>${esc(c.name)}</b><br><span class="muted">${esc(c.contact)}</span></span></span>
+          <dl><dt>Rate</dt><dd class="num">${money(c.rate)}/h</dd><dt>Paid to date</dt><dd class="num">${money(billed)}</dd><dt>Owed</dt><dd class="num" style="color:${owed ? 'var(--warn)' : 'inherit'}">${money(owed)}</dd><dt>Projects</dt><dd>${data.projects.filter((p) => p.clientId === c.id && p.status !== 'done').length} open</dd></dl></button>`; }).join('')}</div>`;
+    $('#add', root).onclick = () => clientDialog();
+    root.querySelectorAll('.client').forEach((b) => (b.onclick = () => clientDialog(client(b.dataset.id))));
+  }
+
+  const LANES = [['idea', 'Ideas'], ['active', 'In progress'], ['review', 'With client'], ['done', 'Done']];
+  function projects(root) {
+    root.innerHTML = `<div class="head"><h1>Projects</h1><button class="btn primary" id="add" type="button">${icon('plus')}New project</button></div>
+      <div class="lanes">${LANES.map(([id, name]) => { const list = data.projects.filter((p) => p.status === id);
+        return `<section class="lane" data-lane="${id}" aria-label="${name}"><h2>${name}<span class="muted num">${list.length}</span></h2>
+        ${list.map((p) => { const used = hoursOn(p.id); const pct = p.budgetHours ? used / p.budgetHours : 0;
+          return `<button type="button" class="panel proj" draggable="true" data-id="${p.id}"><span style="display:flex;gap:10px;align-items:center">${mono(client(p.clientId))}<span><b>${esc(p.name)}</b><br><span class="muted">${esc(client(p.clientId)?.name)}</span></span></span>
+          <span class="progress ${pct > 1 ? 'over' : ''}" role="img" aria-label="${Math.round(pct * 100)}% of budget used"><i style="width:${Math.min(100, pct * 100)}%"></i></span>
+          <span class="muted num" style="font-size:12px;display:flex;justify-content:space-between"><span>${used.toFixed(1)} / ${p.budgetHours} h${pct > 1 ? ', over budget' : ''}</span><span>due ${fmt(p.due)}</span></span></button>`; }).join('')}</section>`; }).join('')}</div>`;
+    $('#add', root).onclick = () => projectDialog();
+    root.querySelectorAll('.proj').forEach((el) => {
+      el.onclick = () => projectDialog(project(el.dataset.id));
+      el.ondragstart = (e) => e.dataTransfer.setData('text/plain', el.dataset.id);
+    });
+    root.querySelectorAll('.lane').forEach((lane) => {
+      lane.ondragover = (e) => { e.preventDefault(); lane.classList.add('drop'); };
+      lane.ondragleave = () => lane.classList.remove('drop');
+      lane.ondrop = (e) => { e.preventDefault(); const p = project(e.dataTransfer.getData('text/plain')); if (p) { p.status = lane.dataset.lane; save(); toast(`${p.name} moved`); } };
+    });
+  }
+
+  let timer = JSON.parse(localStorage.getItem('ledger:timer') || 'null');
+  let tick;
+  function timeView(root) {
+    const rows = [...data.time].sort((a, b) => b.date.localeCompare(a.date));
+    const open = data.projects.filter((p) => p.status !== 'done');
+    root.innerHTML = `<div class="head"><h1>Time</h1><button class="btn" id="bill" type="button">Invoice unbilled time</button></div>
+      <section class="panel timer"><span class="clock num" id="clock">0:00:00</span>
+        <label class="sr" for="tp">Project</label><select class="input" id="tp">${opts(open.map((p) => [p.id, `${p.name}, ${client(p.clientId)?.name}`]), timer?.projectId)}</select>
+        <label class="sr" for="tn">What are you working on</label><input class="input" id="tn" placeholder="What are you working on?" value="${esc(timer?.note || '')}">
+        <button class="btn primary" id="go" type="button">${timer ? 'Stop and save' : 'Start timer'}</button>
+        <button class="btn" id="manual" type="button">Add entry</button></section>
+      <div class="panel table-wrap"><table><thead><tr><th>Date</th><th>Project</th><th>Note</th><th class="r">Hours</th><th>Status</th><th></th></tr></thead>
+        <tbody>${rows.map((t) => `<tr><td class="num">${fmt(t.date)}</td><td>${esc(project(t.projectId)?.name)} <span class="muted">${esc(client(project(t.projectId)?.clientId)?.name)}</span></td><td>${esc(t.note)}</td><td class="r num">${t.hours.toFixed(2)}</td><td><span class="pill ${t.billed ? 'paid' : 'draft'}">${t.billed ? 'Billed' : 'Unbilled'}</span></td><td class="r"><button class="btn sm ghost" type="button" data-del="${t.id}" aria-label="Delete entry">Delete</button></td></tr>`).join('')}</tbody>
+        <tfoot><tr><td colspan="3">Total</td><td class="r num">${rows.reduce((a, t) => a + t.hours, 0).toFixed(2)}</td><td colspan="2"></td></tr></tfoot></table></div>`;
+    const clock = $('#clock', root);
+    const paint = () => { const s = timer ? Math.floor((Date.now() - timer.start) / 1000) : 0; clock.textContent = `${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; };
+    clearInterval(tick); paint(); if (timer) tick = setInterval(paint, 1000);
+    $('#go', root).onclick = () => {
+      if (!timer) { timer = { start: Date.now(), projectId: $('#tp', root).value, note: $('#tn', root).value }; localStorage.setItem('ledger:timer', JSON.stringify(timer)); render(); return; }
+      const hours = Math.max(0.25, Math.round(((Date.now() - timer.start) / 3600000) * 4) / 4);
+      data.time.push({ id: uid(), projectId: $('#tp', root).value, date: today, hours, note: $('#tn', root).value || 'Work session', billed: false });
+      timer = null; localStorage.removeItem('ledger:timer'); clearInterval(tick); save(); toast(`Saved ${hours} h`);
+    };
+    $('#manual', root).onclick = () => timeDialog();
+    root.querySelectorAll('[data-del]').forEach((b) => (b.onclick = () => { data.time = data.time.filter((t) => t.id !== b.dataset.del); save(); }));
+    $('#bill', root).onclick = () => {
+      const byClient = {};
+      data.time.filter((t) => !t.billed).forEach((t) => { const p = project(t.projectId); if (!p) return; (byClient[p.clientId] ||= []).push(t); });
+      const ids = Object.keys(byClient); if (!ids.length) { toast('No unbilled time'); return; }
+      ids.forEach((cid) => { const c = client(cid); const per = {};
+        byClient[cid].forEach((t) => { per[t.projectId] = (per[t.projectId] || 0) + t.hours; t.billed = true; });
+        data.invoices.push({ id: uid(), clientId: cid, number: nextNumber(), status: 'draft', issued: today, due: day(14), taxPct: 0, lines: Object.entries(per).map(([pid, h]) => ({ id: uid(), desc: project(pid).name, qty: h, rate: c.rate })) }); });
+      save(); toast(`Created ${ids.length} draft invoice${ids.length > 1 ? 's' : ''}`); location.hash = '#/invoices';
+    };
+  }
+
+  const nextNumber = () => 'INV-' + (Math.max(1000, ...data.invoices.map((i) => Number(i.number.replace(/\D/g, '')) || 0)) + 1);
+  function newInvoice() { const c = data.clients[0]; const inv = { id: uid(), clientId: c.id, number: nextNumber(), status: 'draft', issued: today, due: day(14), taxPct: 0, lines: [{ id: uid(), desc: '', qty: 1, rate: c.rate }] }; data.invoices.push(inv); db.save(data); location.hash = '#/invoice/' + inv.id; }
+  let invFilter = 'all';
+  function invoices(root) {
+    const list = data.invoices.filter((i) => invFilter === 'all' || status(i) === invFilter).sort((a, b) => b.issued.localeCompare(a.issued));
+    root.innerHTML = `<div class="head"><h1>Invoices</h1><label class="sr" for="f">Show</label><select class="input" id="f" style="width:auto">${opts([['all', 'All invoices'], ['draft', 'Drafts'], ['sent', 'Sent'], ['overdue', 'Overdue'], ['paid', 'Paid']], invFilter)}</select><button class="btn primary" id="add" type="button">${icon('plus')}New invoice</button></div>
+      <div class="panel table-wrap"><table><thead><tr><th>Number</th><th>Client</th><th>Issued</th><th>Due</th><th>Status</th><th class="r">Amount</th></tr></thead>
+      <tbody>${list.map((i) => `<tr data-id="${i.id}" style="cursor:pointer" tabindex="0"><td><b>${esc(i.number)}</b></td><td>${esc(client(i.clientId)?.name)}</td><td class="num">${fmt(i.issued)}</td><td class="num">${fmt(i.due)}</td><td><span class="pill ${status(i)}">${cap(status(i))}</span></td><td class="r num">${money(total(i))}</td></tr>`).join('')}</tbody></table>
+      ${list.length ? '' : '<div class="empty">No invoices here yet.</div>'}</div>`;
+    $('#f', root).onchange = (e) => { invFilter = e.target.value; render(); };
+    $('#add', root).onclick = () => newInvoice();
+    root.querySelectorAll('tbody tr').forEach((tr) => { const go = () => (location.hash = '#/invoice/' + tr.dataset.id); tr.onclick = go; tr.onkeydown = (e) => e.key === 'Enter' && go(); });
+  }
+
+  function invoiceSheet(root, id) {
+    const inv = data.invoices.find((i) => i.id === id);
+    if (!inv) { root.innerHTML = '<div class="panel empty">That invoice no longer exists. <a href="#/invoices">Back to invoices</a></div>'; return; }
+    const c = client(inv.clientId); const st = status(inv); const pf = data.profile;
+    root.innerHTML = `<div class="head no-print"><a class="btn ghost" href="#/invoices">Back to invoices</a><span style="margin-right:auto"></span>
+        ${st === 'draft' ? '<button class="btn" id="send" type="button">Mark as sent</button>' : ''}${st === 'sent' || st === 'overdue' ? '<button class="btn" id="paid" type="button">Mark as paid</button>' : ''}
+        <button class="btn" id="print" type="button">Print or save PDF</button><button class="btn danger" id="del" type="button">Delete</button></div>
+      <article class="panel sheet">
+        <div class="sheet-top"><div><h1>Invoice</h1><span class="muted">${esc(inv.number)}</span> <span class="pill ${st} no-print">${cap(st)}</span></div>
+          <div class="to" style="text-align:right"><b>${esc(pf.name)}</b><span class="muted">${esc(pf.address)}</span><span class="muted">${esc(pf.email)}</span></div></div>
+        <div class="sheet-top">
+          <div class="to"><span class="muted">Bill to</span><label class="sr" for="ic">Client</label><select class="input no-print" id="ic" style="width:auto">${opts(data.clients.map((x) => [x.id, x.name]), inv.clientId)}</select><b class="print-only">${esc(c?.name)}</b><span>${esc(c?.contact)}</span><span class="muted">${esc(c?.email)}</span></div>
+          <div class="to" style="grid-template-columns:auto auto;gap:4px 12px;align-content:start"><span class="muted">Issued</span><input class="input" type="date" id="iss" value="${inv.issued}"><span class="muted">Due</span><input class="input" type="date" id="due" value="${inv.due}"></div></div>
+        <div class="table-wrap"><table class="lines"><thead><tr><th style="width:55%">Description</th><th class="r">Qty / hours</th><th class="r">Rate</th><th class="r">Amount</th><th class="no-print"></th></tr></thead>
+          <tbody>${inv.lines.map((l) => `<tr data-line="${l.id}"><td><input aria-label="Description" data-k="desc" value="${esc(l.desc)}" placeholder="What you did"></td><td class="r"><input aria-label="Quantity" class="num" data-k="qty" type="number" step="0.25" min="0" value="${l.qty}" style="text-align:right"></td><td class="r"><input aria-label="Rate" class="num" data-k="rate" type="number" step="5" min="0" value="${l.rate}" style="text-align:right"></td><td class="r num">${money(l.qty * l.rate)}</td><td class="r no-print"><button class="btn sm ghost" type="button" data-rm="${l.id}" aria-label="Remove line">Remove</button></td></tr>`).join('')}</tbody></table></div>
+        <button class="btn sm no-print" id="addline" type="button" style="align-self:start">Add line</button>
+        <div class="totals"><span class="muted">Subtotal</span><span class="num">${money(subtotal(inv))}</span>
+          <label class="muted" for="tax">Tax %</label><input class="input num" id="tax" type="number" min="0" max="50" step="0.5" value="${inv.taxPct}" style="width:90px;justify-self:end;text-align:right">
+          <span class="grand">Total</span><span class="grand num">${money(total(inv))}</span></div>
+        <p class="muted" style="margin:0">Payment due by ${fmt(inv.due)}. Thank you for your business.</p>
+      </article>`;
+    const persist = () => { db.save(data); };
+    root.querySelectorAll('[data-line] input').forEach((inp) => (inp.onchange = () => { const l = inv.lines.find((x) => x.id === inp.closest('tr').dataset.line); l[inp.dataset.k] = inp.dataset.k === 'desc' ? inp.value : Number(inp.value) || 0; persist(); render(); }));
+    root.querySelectorAll('[data-rm]').forEach((b) => (b.onclick = () => { inv.lines = inv.lines.filter((l) => l.id !== b.dataset.rm); persist(); render(); }));
+    $('#addline', root).onclick = () => { inv.lines.push({ id: uid(), desc: '', qty: 1, rate: c?.rate || RATE_DEFAULT }); persist(); render(); };
+    $('#ic', root).onchange = (e) => { inv.clientId = e.target.value; persist(); render(); };
+    $('#iss', root).onchange = (e) => { inv.issued = e.target.value; persist(); };
+    $('#due', root).onchange = (e) => { inv.due = e.target.value; persist(); render(); };
+    $('#tax', root).onchange = (e) => { inv.taxPct = Number(e.target.value) || 0; persist(); render(); };
+    $('#print', root).onclick = () => print();
+    $('#send', root) && ($('#send', root).onclick = () => { inv.status = 'sent'; save(); toast('Marked as sent'); });
+    $('#paid', root) && ($('#paid', root).onclick = () => { inv.status = 'paid'; save(); toast('Marked as paid'); });
+    $('#del', root).onclick = () => { if (confirm(`Delete ${inv.number}? This cannot be undone.`)) { data.invoices = data.invoices.filter((i) => i.id !== inv.id); db.save(data); location.hash = '#/invoices'; toast('Invoice deleted'); } };
+  }
+
+  const dlg = $('#dlg');
+  const field = (label, html, full) => `<label class="field ${full ? 'full' : ''}">${label}${html}</label>`;
+  function openDialog(title, body, onSave, onDelete) {
+    dlg.innerHTML = `<form method="dialog" id="f"><div class="dlg-head"><h2>${esc(title)}</h2><button class="btn sm ghost" value="cancel">Close</button></div><div class="dlg-body">${body}</div>
+      <div class="dlg-foot">${onDelete ? '<button class="btn danger left" type="button" id="del">Delete</button>' : ''}<button class="btn" value="cancel">Cancel</button><button class="btn primary" value="save">Save</button></div></form>`;
+    const f = $('#f', dlg);
+    f.onsubmit = (e) => { if (e.submitter?.value !== 'save') return; if (!f.reportValidity()) { e.preventDefault(); return; } onSave(Object.fromEntries(new FormData(f))); };
+    if (onDelete) $('#del', dlg).onclick = () => { if (confirm('Delete this record? This cannot be undone.')) { onDelete(); dlg.close(); } };
+    dlg.showModal();
+  }
+  function clientDialog(c) {
+    openDialog(c ? 'Edit client' : 'Add client',
+      field('Company', `<input class="input" name="name" required value="${esc(c?.name)}">`, true) + field('Contact', `<input class="input" name="contact" value="${esc(c?.contact)}">`) +
+      field('Email', `<input class="input" type="email" name="email" value="${esc(c?.email)}">`) + field('Hourly rate (USD)', `<input class="input num" type="number" min="0" name="rate" required value="${esc(c?.rate ?? RATE_DEFAULT)}">`) +
+      field('Notes', `<textarea class="input" name="notes" rows="3">${esc(c?.notes)}</textarea>`, true),
+      (v) => { const rec = { ...v, rate: Number(v.rate) || 0 }; if (c) Object.assign(c, rec); else data.clients.push({ id: uid(), color: PALETTE[data.clients.length % PALETTE.length], ...rec }); save(); toast('Client saved'); },
+      c ? () => { data.clients = data.clients.filter((x) => x.id !== c.id); save(); } : null);
+  }
+  function projectDialog(p) {
+    openDialog(p ? 'Edit project' : 'New project',
+      field('Project name', `<input class="input" name="name" required value="${esc(p?.name)}">`, true) + field('Client', `<select class="input" name="clientId">${opts(data.clients.map((c) => [c.id, c.name]), p?.clientId)}</select>`) +
+      field('Status', `<select class="input" name="status">${opts(LANES, p?.status || 'idea')}</select>`) + field('Budget (hours)', `<input class="input num" type="number" min="0" name="budgetHours" value="${esc(p?.budgetHours ?? 20)}">`) +
+      field('Due date', `<input class="input" type="date" name="due" value="${esc(p?.due || day(21))}">`),
+      (v) => { const rec = { ...v, budgetHours: Number(v.budgetHours) || 0 }; if (p) Object.assign(p, rec); else data.projects.push({ id: uid(), ...rec }); save(); toast('Project saved'); },
+      p ? () => { data.projects = data.projects.filter((x) => x.id !== p.id); data.time = data.time.filter((t) => t.projectId !== p.id); save(); } : null);
+  }
+  function timeDialog() {
+    openDialog('Add time entry',
+      field('Project', `<select class="input" name="projectId">${opts(data.projects.map((p) => [p.id, p.name]))}</select>`, true) + field('Date', `<input class="input" type="date" name="date" value="${today}">`) +
+      field('Hours', `<input class="input num" type="number" step="0.25" min="0.25" name="hours" required value="1">`) + field('Note', `<input class="input" name="note">`, true),
+      (v) => { data.time.push({ id: uid(), ...v, hours: Number(v.hours), billed: false }); save(); toast('Time saved'); });
+  }
+
+  const th = localStorage.getItem('ledger:theme') || 'dark';
+  const setTheme = (t) => { document.documentElement.dataset.theme = t; $('#theme').innerHTML = icon(t === 'dark' ? 'sun' : 'moon') + `<span>${t === 'dark' ? 'Light mode' : 'Dark mode'}</span>`; };
+  setTheme(th);
+  $('#theme').onclick = () => { const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; localStorage.setItem('ledger:theme', t); setTheme(t); };
+  addEventListener('hashchange', render);
+  render();
+})();
+</script>
+</body>
+</html>

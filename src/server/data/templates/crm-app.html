@@ -1,0 +1,683 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Relay CRM</title>
+<!--
+  Relay CRM — a complete single-file CRM starter from the VibeStudio store.
+  Views: Dashboard, Deals, Contacts, Tasks, Inbox. Data lives in localStorage
+  (key "relaycrm:v1"); swap the `db` functions for your API when you wire a backend.
+  No dependencies. Licensed for any use in your projects (MIT-style, no attribution required).
+-->
+<style>
+/* Quiet UI kit: monochrome surfaces, one hairline, colour only for change (up/down). */
+:root, :root[data-theme="dark"] {
+  --bg: #09090a; --main: #0f0f10; --panel: #151517; --panel-2: #1c1c1f; --hover: #202024;
+  --line: #232326; --line-2: #2f2f34; --ink: #ededee; --ink-2: #a1a1a7; --ink-3: #6c6c73;
+  --hi: #f4f4f5; --hi-ink: #0b0b0c; --up: #34d399; --down: #f87171; --warn: #fbbf24;
+  --g1: #f4f4f5; --g2: #a1a1a7; --g3: #5c5c63; --g4: #34343a;
+  --shadow: 0 16px 40px rgb(0 0 0 / 0.55); color-scheme: dark;
+  --r: 14px; --r-sm: 9px;
+  --font: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+:root[data-theme="light"] {
+  --bg: #efeff1; --main: #fafafa; --panel: #ffffff; --panel-2: #f4f4f5; --hover: #ececee;
+  --line: #e6e6e9; --line-2: #d6d6db; --ink: #111113; --ink-2: #55555c; --ink-3: #8b8b93;
+  --hi: #111113; --hi-ink: #ffffff; --up: #059669; --down: #dc2626; --warn: #b45309;
+  --g1: #111113; --g2: #6b6b73; --g3: #b4b4bb; --g4: #dcdce0;
+  --shadow: 0 16px 40px rgb(20 20 30 / 0.14); color-scheme: light;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--bg); color: var(--ink); font: 14px/1.45 var(--font); -webkit-font-smoothing: antialiased; }
+button, input, select, textarea { font: inherit; color: inherit; }
+a { color: inherit; }
+.num { font-variant-numeric: tabular-nums; }
+:focus-visible { outline: 2px solid var(--ink-2); outline-offset: 2px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.muted { color: var(--ink-3); }
+svg.i { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Shell: the sidebar wraps above the content when the window is narrow (no breakpoints). */
+.shell { display: flex; flex-wrap: wrap; min-height: 100%; align-items: stretch; }
+.side { flex: 1 1 236px; max-width: 100%; display: flex; flex-direction: column; gap: 14px; padding: 18px 14px; }
+.main { flex: 999 1 600px; min-width: 0; margin: 8px; display: flex; flex-direction: column; background: var(--main); border: 1px solid var(--line); border-radius: 18px; }
+.brand { display: flex; align-items: center; gap: 10px; padding: 2px 8px; font-weight: 600; letter-spacing: -0.01em; }
+.brand-mark { width: 26px; height: 26px; border-radius: 8px; background: var(--hi); color: var(--hi-ink); display: grid; place-items: center; font-size: 13px; font-weight: 700; }
+.side-search { display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 10px; border-radius: 11px; background: var(--panel); border: 1px solid var(--line); color: var(--ink-3); }
+.side-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; color: var(--ink); }
+.side-search input::placeholder { color: var(--ink-3); }
+kbd { font: 11px/16px var(--font); padding: 0 6px; border: 1px solid var(--line-2); border-radius: 5px; color: var(--ink-3); }
+.nav-label { padding: 6px 10px 2px; font-size: 12.5px; color: var(--ink-3); }
+.nav { display: flex; flex-wrap: wrap; gap: 2px; }
+.nav a, .nav button { flex: 1 1 180px; display: flex; align-items: center; gap: 11px; height: 38px; padding: 0 10px; border: 0; border-radius: 10px; background: none; color: var(--ink-2); text-decoration: none; cursor: pointer; text-align: left; }
+.nav a:hover, .nav button:hover { background: var(--panel); color: var(--ink); }
+.nav a[aria-current="page"] { background: var(--panel-2); color: var(--ink); font-weight: 500; }
+.nav .count { margin-left: auto; font-size: 12px; color: var(--ink-3); }
+.side-foot { margin-top: auto; }
+
+.top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 18px clamp(16px, 3vw, 28px) 6px; }
+.top h1 { margin: 0 auto 0 0; font-size: 20px; font-weight: 600; letter-spacing: -0.02em; }
+.content { padding: 14px clamp(16px, 3vw, 28px) 28px; display: flex; flex-direction: column; gap: 14px; container-type: inline-size; }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 34px; padding: 0 13px; border: 1px solid var(--line-2); border-radius: var(--r-sm); background: transparent; cursor: pointer; white-space: nowrap; text-decoration: none; font-weight: 500; font-size: 13.5px; }
+.btn:hover { background: var(--panel-2); }
+.btn.primary { background: var(--hi); border-color: transparent; color: var(--hi-ink); }
+.btn.primary:hover { opacity: 0.9; }
+.btn.ghost { border-color: transparent; }
+.btn.danger { color: var(--down); }
+.btn.sm { height: 28px; padding: 0 10px; font-size: 12.5px; border-radius: 8px; }
+.input, select.input, input.input, textarea.input { width: 100%; height: 34px; padding: 0 10px; border: 1px solid var(--line-2); border-radius: var(--r-sm); background: var(--panel); color: var(--ink); }
+textarea.input { height: auto; padding: 8px 10px; resize: vertical; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.toolbar .grow, .grow-x { flex: 1; }
+.chip, .pill { display: inline-flex; align-items: center; gap: 6px; padding: 1px 9px; border-radius: 999px; background: var(--panel-2); color: var(--ink-2); font-size: 12px; white-space: nowrap; }
+.pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--ink-3); }
+.pill.paid::before, .pill.active::before, .pill.done::before { background: var(--up); }
+.pill.overdue::before { background: var(--down); }
+.pill.draft::before, .pill.paused::before, .pill.review::before { background: var(--warn); }
+.pill.sent::before { background: var(--ink-2); }
+.dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: none; }
+.avatar, .mono { width: 28px; height: 28px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 11px; font-weight: 600; flex: none; background: var(--panel-2); color: var(--ink-2); border: 1px solid var(--line-2); }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); }
+.empty { padding: 28px; text-align: center; color: var(--ink-3); }
+
+/* KPI cards */
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 12px; }
+.kpi { padding: 18px 20px; display: flex; flex-direction: column; gap: 10px; }
+.kpi-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; color: var(--ink-2); font-size: 13px; }
+.kpi-value { font-size: clamp(24px, 2.6vw, 30px); font-weight: 600; letter-spacing: -0.03em; line-height: 1.05; }
+.kpi-value small { font-size: 13px; font-weight: 400; letter-spacing: 0; color: var(--ink-3); margin-left: 6px; }
+.delta { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; font-weight: 500; color: var(--ink-2); }
+.delta i { width: 15px; height: 15px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 10px; color: var(--main); background: var(--ink-3); }
+.delta.up i { background: var(--up); } .delta.up { color: var(--up); }
+.delta.down i { background: var(--down); } .delta.down { color: var(--down); }
+.kpi .sub b { font-weight: 500; }
+.kpi .sub b.up { color: var(--up); } .kpi .sub b.down { color: var(--down); }
+.kpi .sub { font-size: 12.5px; color: var(--ink-3); }
+
+/* Cards */
+.grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); gap: 12px; align-items: stretch; }
+.grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 12px; align-items: start; }
+.card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; padding: 18px 20px 4px; }
+.card-head h2 { margin: 0; font-size: 13.5px; font-weight: 500; color: var(--ink-2); }
+.card-head a { font-size: 12.5px; color: var(--ink-3); text-decoration: none; }
+.card-head a:hover { color: var(--ink); }
+.card-big { font-size: 26px; font-weight: 600; letter-spacing: -0.03em; margin-top: 4px; color: var(--ink); }
+.card-body { padding: 10px 20px 18px; }
+.list { display: flex; flex-direction: column; }
+.list-row { display: flex; align-items: center; gap: 11px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.list-row:last-child { border-bottom: 0; }
+.list-row .grow { flex: 1; min-width: 0; }
+.list-row .grow small { display: block; color: var(--ink-3); }
+
+/* Area chart */
+.chart { position: relative; padding: 4px 20px 16px; }
+.chart svg { display: block; width: 100%; height: 240px; overflow: visible; }
+.chart .grid line { stroke: var(--line); stroke-dasharray: 3 4; }
+.chart .axis text { fill: var(--ink-3); font-size: 11.5px; }
+.chart .area { fill: url(#fade); }
+.chart .stroke { fill: none; stroke: var(--g2); stroke-width: 1.6; }
+.chart .cross { stroke: var(--ink-2); stroke-width: 1; }
+.chart .knob { fill: var(--panel); stroke: var(--ink); stroke-width: 2; }
+.chart-tip { position: absolute; pointer-events: none; padding: 8px 11px; border-radius: 10px; background: var(--panel-2); border: 1px solid var(--line-2); box-shadow: var(--shadow); font-size: 12.5px; white-space: nowrap; }
+.chart-tip small { display: block; color: var(--ink-3); margin-bottom: 3px; }
+.chart-tip b { margin-left: 10px; }
+.chart-pill { position: absolute; bottom: 10px; transform: translateX(-50%); padding: 3px 12px; border-radius: 999px; background: var(--hi); color: var(--hi-ink); font-size: 12px; font-weight: 500; pointer-events: none; white-space: nowrap; }
+
+/* Bars */
+.bars { display: flex; align-items: flex-end; gap: clamp(8px, 2vw, 22px); height: 180px; padding: 0 20px; }
+.bars .grp { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 8px; height: 100%; min-width: 0; }
+.bars .cols { flex: 1; width: 100%; display: flex; align-items: flex-end; justify-content: center; gap: 3px; }
+.bars .cols i { flex: 0 1 18px; border-radius: 3px 3px 1px 1px; transform-origin: bottom; animation: rise .7s cubic-bezier(.22,1,.36,1) both; }
+.bars .grp span { font-size: 11.5px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; padding: 2px 20px 12px; font-size: 12.5px; color: var(--ink-2); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 9px; height: 9px; border-radius: 2px; }
+@keyframes rise { from { transform: scaleY(0); } }
+
+/* Segmented status card */
+.tabs-u { display: flex; gap: 4px; padding: 6px 20px 0; border-bottom: 1px solid var(--line); }
+.tabs-u button { flex: 1; border: 0; background: none; padding: 10px 6px; color: var(--ink-3); font-size: 13px; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.tabs-u button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--ink); }
+.segbar { display: flex; gap: 4px; height: 6px; margin: 16px 20px 14px; }
+.segbar i { border-radius: 3px; min-width: 6px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr)); gap: 10px; padding: 0 20px 20px; }
+.tile { padding: 12px 14px; border-radius: 11px; border: 1px solid var(--line); background: var(--main); }
+.tile small { display: flex; align-items: center; gap: 7px; color: var(--ink-3); font-size: 12.5px; }
+.tile b { display: block; font-size: 22px; font-weight: 600; letter-spacing: -0.02em; margin-top: 6px; }
+.tile b span { font-size: 12.5px; font-weight: 400; color: var(--ink-3); margin-left: 5px; letter-spacing: 0; }
+
+/* Tables */
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 11px 14px; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th { font-size: 12.5px; font-weight: 500; color: var(--ink-3); position: sticky; top: 0; background: var(--panel); }
+th button { all: unset; cursor: pointer; }
+th button:focus-visible { outline: 2px solid var(--ink-2); }
+td.r, th.r { text-align: right; }
+tbody tr:hover { background: var(--hover); }
+tbody tr:last-child td { border-bottom: 0; }
+tfoot td { font-weight: 600; border-top: 1px solid var(--line); border-bottom: 0; }
+.person { display: flex; align-items: center; gap: 10px; }
+
+/* Dialog + toast */
+dialog { width: min(560px, calc(100vw - 24px)); padding: 0; border: 1px solid var(--line-2); border-radius: 16px; background: var(--panel); color: var(--ink); box-shadow: var(--shadow); }
+dialog::backdrop { background: rgb(0 0 0 / 0.5); }
+dialog[open] { animation: pop .2s cubic-bezier(.22,1,.36,1); }
+@keyframes pop { from { opacity: 0; transform: translateY(6px) scale(.985); } }
+.dlg-head { display: flex; justify-content: space-between; align-items: center; padding: 16px 20px; border-bottom: 1px solid var(--line); }
+.dlg-head h2 { margin: 0; font-size: 15px; font-weight: 600; }
+.dlg-body { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 12px; padding: 18px 20px; }
+.dlg-body .full { grid-column: 1 / -1; }
+.field { display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; color: var(--ink-2); }
+.dlg-foot { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; padding: 14px 20px; border-top: 1px solid var(--line); }
+.dlg-foot .left { margin-right: auto; }
+.toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); padding: 10px 14px; border-radius: 10px; background: var(--hi); color: var(--hi-ink); box-shadow: var(--shadow); animation: pop .2s cubic-bezier(.22,1,.36,1); z-index: 50; font-size: 13px; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; } }
+
+/* Relay: deals board */
+.board { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(250px, 1fr); gap: 12px; overflow-x: auto; padding-bottom: 6px; }
+.col { display: flex; flex-direction: column; gap: 8px; min-height: 260px; padding: 6px; border-radius: var(--r); border: 1px dashed transparent; }
+.col.drop { border-color: var(--line-2); background: var(--panel); }
+.col-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 4px 6px 6px; }
+.col-head b { display: flex; align-items: center; gap: 8px; font-weight: 500; }
+.col-head span { color: var(--ink-3); font-size: 12.5px; }
+.deal { display: flex; flex-direction: column; gap: 8px; padding: 12px 13px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); cursor: grab; text-align: left; width: 100%; color: var(--ink); }
+.deal:hover { border-color: var(--line-2); background: var(--panel-2); }
+.deal.dragging { opacity: 0.5; }
+.deal-top { display: flex; justify-content: space-between; gap: 8px; }
+.deal-top b { font-weight: 500; }
+.deal-meta { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 12.5px; color: var(--ink-3); }
+.deal-meta .late { color: var(--down); }
+/* Relay: tasks */
+.task { display: flex; align-items: flex-start; gap: 11px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.task:last-child { border-bottom: 0; }
+.task input[type=checkbox] { width: 17px; height: 17px; margin-top: 2px; accent-color: var(--ink); }
+.task.done .t { text-decoration: line-through; color: var(--ink-3); }
+.task .grow { flex: 1; min-width: 0; }
+.group-title { margin: 6px 2px 8px; font-size: 13px; color: var(--ink-2); font-weight: 500; }
+.group-title.overdue { color: var(--down); }
+/* Relay: inbox */
+.inbox { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 12px; align-items: start; }
+.inbox > .thread { grid-column: span 2; }
+@container (max-width: 640px) { .inbox > .thread { grid-column: auto; } }
+.inbox > .panel { overflow: hidden; }
+.ticket { display: flex; flex-direction: column; gap: 3px; width: 100%; padding: 12px 16px; border: 0; border-bottom: 1px solid var(--line); background: none; text-align: left; cursor: pointer; }
+.ticket:last-child { border-bottom: 0; }
+.ticket:hover { background: var(--hover); }
+.ticket[aria-selected="true"] { background: var(--panel-2); }
+.ticket .row { display: flex; justify-content: space-between; gap: 8px; }
+.ticket b { font-weight: 500; }
+.ticket small { color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.unread b::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 7px; border-radius: 50%; background: var(--ink); vertical-align: 1px; }
+.msgs { display: flex; flex-direction: column; gap: 10px; padding: 16px 20px; max-height: 52vh; overflow: auto; }
+.msg { max-width: 80%; padding: 10px 13px; border-radius: 12px; background: var(--panel-2); }
+.msg.me { align-self: flex-end; background: var(--hi); color: var(--hi-ink); }
+.msg.me small { color: inherit; opacity: .6; }
+.msg small { display: block; margin-bottom: 3px; color: var(--ink-3); font-size: 12px; }
+.composer { display: flex; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--line); }
+.composer textarea { flex: 1; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside class="side">
+    <div class="brand"><span class="brand-mark" aria-hidden="true">R</span> Relay</div>
+    <label class="side-search"><span class="sr">Search</span><span id="searchIcon"></span>
+      <input id="q" placeholder="Search…" autocomplete="off" /><kbd>/</kbd>
+    </label>
+    <div>
+      <div class="nav-label">Workspace</div>
+      <nav class="nav" aria-label="Sections" id="nav"></nav>
+    </div>
+    <div class="side-foot">
+      <div class="nav-label">System</div>
+      <div class="nav">
+        <button id="theme" type="button"></button>
+        <button id="reset" type="button"></button>
+      </div>
+    </div>
+  </aside>
+  <div class="main">
+    <header class="top">
+      <h1 id="title">Dashboard</h1>
+      <button class="btn primary" id="new" type="button">New deal</button>
+    </header>
+    <main class="content" id="view" tabindex="-1"></main>
+  </div>
+</div>
+<dialog id="dlg"></dialog>
+
+<script>
+(() => {
+  'use strict';
+  /* ---------------- data ---------------- */
+  const KEY = 'relaycrm:v1';
+  const STAGES = [
+    { id: 'lead', name: 'Lead', p: 0.1, color: 'var(--g4)' },
+    { id: 'qualified', name: 'Qualified', p: 0.3, color: 'var(--g3)' },
+    { id: 'proposal', name: 'Proposal', p: 0.6, color: 'var(--g2)' },
+    { id: 'negotiation', name: 'Negotiation', p: 0.8, color: 'var(--g1)' },
+    { id: 'won', name: 'Won', p: 1, color: 'var(--up)' },
+  ];
+  const OWNERS = ['Maya Chen', 'Tom Okafor', 'Ines Duarte'];
+  const day = (n) => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
+  const uid = () => Math.random().toString(36).slice(2, 10);
+
+  /** Daily closed revenue for the last 45 days (demo data; replace with your billing feed). */
+  function revenueSeries() {
+    return [...Array(45)].map((_, i) => {
+      const v = 27000 + 2600 * Math.sin(i / 4.2) + 1400 * Math.sin(i / 1.7 + 1) + i * 60;
+      return { date: day(i - 44), value: Math.round(v / 10) * 10 };
+    });
+  }
+  function seed() {
+    const companies = [
+      ['Northwind Labs', 'Software'], ['Harbor & Pine', 'Retail'], ['Fieldstone Health', 'Healthcare'],
+      ['Kilnworks', 'Manufacturing'], ['Orbital Freight', 'Logistics'], ['Lumen Bank', 'Finance'],
+    ].map(([name, industry]) => ({ id: uid(), name, industry }));
+    const people = [
+      ['Ava Lindqvist', 'Head of Ops', 0, 'customer'], ['Jonah Reyes', 'CTO', 0, 'lead'], ['Priya Natarajan', 'Buyer', 1, 'customer'],
+      ['Samuel Osei', 'Store Director', 1, 'lead'], ['Clara Moretti', 'IT Manager', 2, 'prospect'], ['Diego Ramos', 'COO', 2, 'prospect'],
+      ['Hana Sato', 'Plant Manager', 3, 'customer'], ['Liam Walsh', 'Procurement', 3, 'lead'], ['Noor Haddad', 'VP Logistics', 4, 'prospect'],
+      ['Felix Braun', 'Fleet Lead', 4, 'lead'], ['Grace Kim', 'Head of Digital', 5, 'customer'], ['Omar Farouk', 'Risk Analyst', 5, 'prospect'],
+    ].map(([name, title, ci, status], i) => ({
+      id: uid(), name, title, companyId: companies[ci].id, status,
+      email: name.toLowerCase().replace(/[^a-z]+/g, '.') + '@example.com', phone: '+1 555 01' + String(10 + i),
+      owner: OWNERS[i % 3], tags: i % 4 === 0 ? ['priority'] : i % 3 === 0 ? ['renewal'] : [], lastContact: day(-((i * 3) % 20)),
+    }));
+    const deals = [
+      ['Platform rollout', 0, 48000, 'proposal', 12], ['Analytics add-on', 1, 9500, 'qualified', 20], ['POS refresh', 2, 31000, 'negotiation', 6],
+      ['Loyalty pilot', 3, 7200, 'lead', 35], ['Clinic scheduling', 4, 26000, 'proposal', -3], ['Patient portal', 5, 54000, 'lead', 45],
+      ['Line monitoring', 6, 38000, 'won', -10], ['Spare parts portal', 7, 12500, 'qualified', 15], ['Route optimizer', 8, 61000, 'negotiation', 9],
+      ['Driver app', 9, 15000, 'lead', 28], ['Fraud alerts', 10, 72000, 'proposal', 18], ['Onboarding flow', 11, 18500, 'qualified', 24],
+      ['Annual renewal', 0, 22000, 'won', -20], ['Seasonal staffing', 3, 8800, 'lead', 40],
+    ].map(([name, pi, value, stage, close], i) => ({ id: uid(), name, contactId: people[pi].id, value, stage, close: day(close), owner: OWNERS[i % 3], created: day(-30 + i) }));
+    const tasks = [
+      ['Send revised proposal', 0, -2], ['Book demo with IT', 4, 0], ['Follow up on pricing', 2, 0], ['Prepare security answers', 10, 1],
+      ['Call about renewal', 0, 3], ['Share case study', 8, 5], ['Check contract redlines', 8, -1], ['Intro to finance team', 5, 7],
+    ].map(([title, pi, due], i) => ({ id: uid(), title, contactId: people[pi].id, due: day(due), done: i === 7 ? true : false, owner: OWNERS[i % 3] }));
+    const tickets = [
+      ['Export to CSV fails', 2, 'open', 'Our weekly export stops at 1,000 rows. Is there a limit?'],
+      ['Invite new teammate', 10, 'open', 'How do I add Omar with read-only access?'],
+      ['Invoice address change', 6, 'pending', 'Please update our billing address to the new plant.'],
+      ['SSO setup question', 1, 'open', 'We use Okta. Which attributes do you need?'],
+      ['Thanks for the quick fix', 0, 'closed', 'All good on our side now, thank you!'],
+    ].map(([subject, pi, status, body], i) => ({
+      id: uid(), subject, contactId: people[pi].id, status, assignee: OWNERS[i % 3], unread: status === 'open' && i % 2 === 0,
+      messages: [{ from: 'them', text: body, at: day(-i) }],
+    }));
+    const activity = deals.slice(0, 6).map((d, i) => ({ id: uid(), text: ['Moved', 'Emailed', 'Called', 'Logged note on', 'Updated value of', 'Created'][i] + ' ' + d.name, at: day(-i) }));
+    return { companies, people, deals, tasks, tickets, activity, revenue: revenueSeries() };
+  }
+  const db = {
+    load() { try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && d.deals) { if (!d.revenue) d.revenue = revenueSeries(); return d; } } catch (e) {} const s = seed(); this.save(s); return s; },
+    save(d) { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) {} },
+  };
+  let data = db.load();
+  const commit = (note) => { if (note) data.activity.unshift({ id: uid(), text: note, at: day(0) }); data.activity = data.activity.slice(0, 40); db.save(data); render(); };
+
+  /* ---------------- helpers ---------------- */
+  const $ = (s, r = document) => r.querySelector(s);
+  const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const money = (n) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(n || 0);
+  const short = (n) => n >= 1e6 ? '$' + (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? '$' + Math.round(n / 1e3) + 'k' : money(n);
+  const fmtDate = (s) => s ? new Date(s + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '—';
+  const person = (id) => data.people.find((p) => p.id === id);
+  const company = (id) => data.companies.find((c) => c.id === id);
+  const initials = (n) => String(n || '?').split(' ').map((w) => w[0]).slice(0, 2).join('');
+  const avatar = (n) => `<span class="avatar" aria-hidden="true">${esc(initials(n))}</span>`;
+  const today = day(0);
+  const q = () => $('#q').value.trim().toLowerCase();
+  const hit = (...vals) => !q() || vals.join(' ').toLowerCase().includes(q());
+  function toast(msg) { const t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = msg; document.body.append(t); setTimeout(() => t.remove(), 2200); }
+  const opts = (list, val) => list.map((o) => { const [v, l] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(v)}" ${v === val ? 'selected' : ''}>${esc(l)}</option>`; }).join('');
+
+  /* ---------------- quiet ui helpers (icons, area chart, bars) ---------------- */
+  const ICON_PATHS = {
+    grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+    users: '<path d="M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 18.5V20"/><circle cx="10" cy="8" r="3.5"/><path d="M20 20v-1.5a3.5 3.5 0 0 0-2.5-3.35M15.5 4.6a3.5 3.5 0 0 1 0 6.8"/>',
+    columns: '<rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="11" rx="1.5"/><rect x="17" y="4" width="4" height="7" rx="1.5"/>',
+    check: '<rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="m8.5 12 2.5 2.5 4.5-5"/>',
+    inbox: '<path d="M3 13h5l1.5 3h5L16 13h5"/><path d="M5.5 5h13L21 13v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5z"/>',
+    clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+    file: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>',
+    search: '<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4-4"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/>',
+    moon: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
+    reset: '<path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.5"/><path d="M3.5 3.5v5h5"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+  };
+  const icon = (name) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICON_PATHS[name] || ''}</svg>`;
+  const GREYS = ['var(--g1)', 'var(--g2)', 'var(--g3)', 'var(--g4)'];
+
+  /** Area chart with a hover crosshair. points: [{label, tip, value}] */
+  function areaChart(host, points, fmtValue) {
+    const W = Math.max(300, Math.round(host.clientWidth - 40)), H = 240, padL = 44, padB = 30, padT = 10;
+    if (!host._ro && 'ResizeObserver' in window) { host._w = W; host._ro = new ResizeObserver(() => { const w = Math.round(host.clientWidth - 40); if (Math.abs(w - host._w) > 24) { host._w = w; areaChart(host, points, fmtValue); } }); host._ro.observe(host); }
+    const max = Math.max(1, ...points.map((p) => p.value));
+    const step = Math.pow(10, Math.floor(Math.log10(max)));
+    const top = Math.ceil(max / step) * step;
+    const x = (i) => padL + (i * (W - padL - 6)) / Math.max(1, points.length - 1);
+    const y = (v) => padT + (1 - v / top) * (H - padT - padB);
+    const line = points.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(p.value).toFixed(1)}`).join('');
+    const ticks = [0, 0.25, 0.5, 0.75, 1].map((t) => top * t);
+    const every = Math.max(1, Math.ceil(points.length / 6));
+    host.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Chart">
+      <defs><linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".16"/><stop offset=".95" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>
+      <g class="grid">${ticks.map((t) => `<line x1="${padL}" x2="${W}" y1="${y(t)}" y2="${y(t)}"/>`).join('')}</g>
+      <g class="axis">${ticks.map((t) => `<text x="${padL - 10}" y="${y(t) + 4}" text-anchor="end">${fmtValue(t, true)}</text>`).join('')}
+        ${points.map((p, i) => (i % every === 0 || i === points.length - 1) ? `<text x="${x(i)}" y="${H - 8}" text-anchor="middle">${p.label}</text>` : '').join('')}</g>
+      <path class="area" d="${line}L${x(points.length - 1)},${y(0)}L${x(0)},${y(0)}Z"/>
+      <path class="stroke" d="${line}"/>
+      <line class="cross" y1="${padT}" y2="${H - padB}" visibility="hidden"/>
+      <circle class="knob" r="4.5" visibility="hidden"/>
+    </svg><div class="chart-tip" hidden></div><div class="chart-pill" hidden></div>`;
+    host.style.color = 'var(--ink)';
+    const svg = host.querySelector('svg'), cross = svg.querySelector('.cross'), knob = svg.querySelector('.knob');
+    const tip = host.querySelector('.chart-tip'), pill = host.querySelector('.chart-pill');
+    const show = (clientX) => {
+      const r = svg.getBoundingClientRect(); const sx = ((clientX - r.left) / r.width) * W;
+      const i = Math.max(0, Math.min(points.length - 1, Math.round(((sx - padL) / (W - padL - 6)) * (points.length - 1))));
+      const p = points[i], px = x(i), py = y(p.value);
+      cross.setAttribute('x1', px); cross.setAttribute('x2', px); cross.setAttribute('visibility', 'visible');
+      knob.setAttribute('cx', px); knob.setAttribute('cy', py); knob.setAttribute('visibility', 'visible');
+      const hostR = host.getBoundingClientRect(); const left = r.left - hostR.left + (px / W) * r.width; const topPx = r.top - hostR.top + (py / H) * r.height;
+      tip.innerHTML = `<small>${p.tip}</small>Value<b class="num">${fmtValue(p.value)}</b>`; tip.hidden = false;
+      tip.style.left = Math.min(hostR.width - tip.offsetWidth - 8, left + 12) + 'px'; tip.style.top = Math.max(0, topPx - tip.offsetHeight - 10) + 'px';
+      pill.textContent = p.label; pill.hidden = false; pill.style.left = left + 'px';
+    };
+    const hide = () => { cross.setAttribute('visibility', 'hidden'); knob.setAttribute('visibility', 'hidden'); tip.hidden = true; pill.hidden = true; };
+    svg.onpointermove = (e) => show(e.clientX); svg.onpointerleave = hide;
+  }
+
+  /** Grouped bars. groups: [{label, values:[n,...]}], series: [names] */
+  function groupedBars(groups, series, fmtValue) {
+    const max = Math.max(1, ...groups.flatMap((g) => g.values));
+    return `<div class="legend">${series.map((s, i) => `<span><i style="background:${GREYS[i % 4]}"></i>${s}</span>`).join('')}</div>
+      <div class="bars" role="img" aria-label="Bar chart">${groups.map((g) => `<div class="grp"><div class="cols">${g.values.map((v, i) => `<i title="${series[i]}: ${fmtValue(v)}" style="height:${Math.max(2, (v / max) * 100)}%;background:${GREYS[i % 4]}"></i>`).join('')}</div><span>${g.label}</span></div>`).join('')}</div>`;
+  }
+  const delta = (pct) => { if (!isFinite(pct)) return ''; const up = pct >= 0; return `<span class="delta ${up ? 'up' : 'down'}"><i>${up ? '↑' : '↓'}</i>${Math.abs(pct).toFixed(1)}%</span>`; };
+
+  /* ---------------- routing ---------------- */
+  const VIEWS = {
+    dashboard: { title: 'Dashboard', icon: 'grid', action: 'New deal', render: dashboard, create: () => dealDialog() },
+    pipeline: { title: 'Deals', icon: 'columns', action: 'New deal', render: pipeline, create: () => dealDialog() },
+    contacts: { title: 'Contacts', icon: 'users', action: 'New contact', render: contacts, create: () => contactDialog() },
+    tasks: { title: 'Tasks', icon: 'check', action: 'New task', render: tasks, create: () => taskDialog() },
+    inbox: { title: 'Inbox', icon: 'inbox', action: 'New ticket', render: inbox, create: () => ticketDialog() },
+  };
+  const route = () => { const h = location.hash.replace('#/', '').split('?')[0]; return VIEWS[h] ? h : (new URLSearchParams(location.search).get('view') in VIEWS ? new URLSearchParams(location.search).get('view') : 'dashboard'); };
+  const state = { sort: { key: 'name', dir: 1 }, owner: 'all', ticket: null, status: 'all', leadsTab: 'status' };
+
+  function renderNav() {
+    const cur = route();
+    const counts = { pipeline: data.deals.filter((d) => d.stage !== 'won').length, contacts: data.people.length, tasks: data.tasks.filter((t) => !t.done && t.due <= today).length, inbox: data.tickets.filter((t) => t.unread).length };
+    $('#nav').innerHTML = Object.entries(VIEWS).map(([id, v]) => `<a href="#/${id}" ${id === cur ? 'aria-current="page"' : ''}>${icon(v.icon)}<span>${v.title}</span>${counts[id] ? `<span class="count num">${counts[id]}</span>` : ''}</a>`).join('');
+  }
+  function render() {
+    const id = route(); const v = VIEWS[id];
+    $('#title').textContent = v.title; $('#new').innerHTML = icon('plus') + esc(v.action); document.title = v.title + ' · Relay CRM';
+    renderNav(); $('#view').innerHTML = ''; v.render($('#view'));
+  }
+
+  /* ---------------- pipeline ---------------- */
+  function pipeline(root) {
+    const deals = data.deals.filter((d) => (state.owner === 'all' || d.owner === state.owner) && hit(d.name, person(d.contactId)?.name, company(person(d.contactId)?.companyId)?.name));
+    const open = deals.filter((d) => d.stage !== 'won');
+    root.innerHTML = `
+      <div class="toolbar">
+        <label class="sr" for="owner">Owner</label>
+        <select class="input" id="owner" style="width:auto">${opts([['all', 'All owners'], ...OWNERS], state.owner)}</select>
+        <span class="muted num">${open.length} open, ${money(open.reduce((a, d) => a + d.value, 0))} in pipeline, ${money(open.reduce((a, d) => a + d.value * STAGES.find((s) => s.id === d.stage).p, 0))} weighted</span>
+      </div>
+      <div class="board" role="list">${STAGES.map((s) => {
+        const list = deals.filter((d) => d.stage === s.id);
+        return `<section class="col" data-stage="${s.id}" role="listitem" aria-label="${s.name}">
+          <div class="col-head"><b><i class="dot" style="background:${s.color}"></i>${s.name}</b><span class="num">${list.length} · ${short(list.reduce((a, d) => a + d.value, 0))}</span></div>
+          ${list.map((d) => { const p = person(d.contactId); const late = d.stage !== 'won' && d.close < today;
+            return `<button type="button" class="deal" draggable="true" data-id="${d.id}" aria-label="${esc(d.name)}, ${money(d.value)}, ${s.name}. Press Enter to edit, arrow keys to move stage.">
+              <span class="deal-top"><b>${esc(d.name)}</b><span class="num">${short(d.value)}</span></span>
+              <span class="muted">${esc(company(p?.companyId)?.name || '')}</span>
+              <span class="deal-meta"><span class="person">${avatar(d.owner)}<span>${esc(d.owner.split(' ')[0])}</span></span><span class="${late ? 'late' : ''}">${late ? 'Overdue, ' : ''}${fmtDate(d.close)}</span></span>
+            </button>`; }).join('') || '<p class="muted" style="margin:6px 4px;font-size:13px">No deals</p>'}
+        </section>`; }).join('')}</div>`;
+    $('#owner', root).onchange = (e) => { state.owner = e.target.value; render(); };
+    root.querySelectorAll('.deal').forEach((el) => {
+      el.onclick = () => dealDialog(data.deals.find((d) => d.id === el.dataset.id));
+      el.ondragstart = (e) => { e.dataTransfer.setData('text/plain', el.dataset.id); el.classList.add('dragging'); };
+      el.ondragend = () => el.classList.remove('dragging');
+      el.onkeydown = (e) => { if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return; e.preventDefault();
+        const d = data.deals.find((x) => x.id === el.dataset.id); const i = STAGES.findIndex((s) => s.id === d.stage) + (e.key === 'ArrowRight' ? 1 : -1);
+        if (i < 0 || i >= STAGES.length) return; moveDeal(d, STAGES[i].id); requestAnimationFrame(() => $(`.deal[data-id="${d.id}"]`)?.focus()); };
+    });
+    root.querySelectorAll('.col').forEach((col) => {
+      col.ondragover = (e) => { e.preventDefault(); col.classList.add('drop'); };
+      col.ondragleave = () => col.classList.remove('drop');
+      col.ondrop = (e) => { e.preventDefault(); col.classList.remove('drop'); const d = data.deals.find((x) => x.id === e.dataTransfer.getData('text/plain')); if (d && d.stage !== col.dataset.stage) moveDeal(d, col.dataset.stage); };
+    });
+  }
+  function moveDeal(d, stage) { d.stage = stage; const s = STAGES.find((x) => x.id === stage); commit(`Moved ${d.name} to ${s.name}`); toast(`${d.name} → ${s.name}`); }
+
+  /* ---------------- contacts ---------------- */
+  function contacts(root) {
+    const { key, dir } = state.sort;
+    const rows = data.people
+      .filter((p) => (state.status === 'all' || p.status === state.status) && hit(p.name, p.email, p.title, company(p.companyId)?.name, p.tags.join(' ')))
+      .map((p) => ({ ...p, company: company(p.companyId)?.name || '', value: data.deals.filter((d) => d.contactId === p.id && d.stage !== 'won').reduce((a, d) => a + d.value, 0) }))
+      .sort((a, b) => (typeof a[key] === 'number' ? a[key] - b[key] : String(a[key]).localeCompare(String(b[key]))) * dir);
+    const th = (k, l) => `<th aria-sort="${key === k ? (dir > 0 ? 'ascending' : 'descending') : 'none'}"><button type="button" data-sort="${k}">${l}${key === k ? (dir > 0 ? ' ↑' : ' ↓') : ''}</button></th>`;
+    root.innerHTML = `
+      <div class="toolbar">
+        <label class="sr" for="status">Status</label>
+        <select class="input" id="status" style="width:auto">${opts([['all', 'All statuses'], ['lead', 'Lead'], ['prospect', 'Prospect'], ['customer', 'Customer']], state.status)}</select>
+        <span class="grow"></span>
+        <label class="btn" for="csvin">Import CSV</label><input type="file" id="csvin" accept=".csv,text/csv" class="sr" />
+        <button class="btn" id="csvout" type="button">Export CSV</button>
+      </div>
+      <div class="panel table-wrap"><table>
+        <thead><tr>${th('name', 'Name')}${th('company', 'Company')}${th('status', 'Status')}${th('owner', 'Owner')}${th('value', 'Open value')}${th('lastContact', 'Last contact')}</tr></thead>
+        <tbody>${rows.map((p) => `<tr data-id="${p.id}" tabindex="0"><td><span class="person">${avatar(p.name)}<span><b>${esc(p.name)}</b><br><span class="muted">${esc(p.title)}</span></span></span></td>
+          <td>${esc(p.company)}</td><td><span class="chip">${esc(p.status.charAt(0).toUpperCase() + p.status.slice(1))}</span> ${p.tags.map((t) => `<span class="chip">${esc(t)}</span>`).join(' ')}</td><td>${esc(p.owner)}</td><td class="num">${p.value ? money(p.value) : '—'}</td><td class="num">${fmtDate(p.lastContact)}</td></tr>`).join('')}</tbody>
+      </table>${rows.length ? '' : '<div class="empty">No contacts match. Clear the search or add a contact.</div>'}</div>`;
+    root.querySelectorAll('[data-sort]').forEach((b) => (b.onclick = () => { const k = b.dataset.sort; state.sort = { key: k, dir: state.sort.key === k ? -state.sort.dir : 1 }; render(); }));
+    root.querySelectorAll('tbody tr').forEach((tr) => { const open = () => contactDialog(data.people.find((p) => p.id === tr.dataset.id)); tr.onclick = open; tr.onkeydown = (e) => e.key === 'Enter' && open(); });
+    $('#status', root).onchange = (e) => { state.status = e.target.value; render(); };
+    $('#csvout', root).onclick = () => {
+      const cols = ['name', 'title', 'company', 'email', 'phone', 'status', 'owner', 'tags'];
+      const line = (v) => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+      const csv = [cols.join(','), ...data.people.map((p) => cols.map((c) => line(c === 'company' ? company(p.companyId)?.name : c === 'tags' ? p.tags.join(';') : p[c])).join(','))].join('\n');
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'contacts.csv'; a.click(); URL.revokeObjectURL(a.href); toast('Exported ' + data.people.length + ' contacts');
+    };
+    $('#csvin', root).onchange = async (e) => {
+      const f = e.target.files[0]; if (!f) return; const text = await f.text();
+      const parse = (row) => { const out = []; let cur = '', qd = false; for (let i = 0; i < row.length; i++) { const c = row[i]; if (qd) { if (c === '"' && row[i + 1] === '"') { cur += '"'; i++; } else if (c === '"') qd = false; else cur += c; } else if (c === '"') qd = true; else if (c === ',') { out.push(cur); cur = ''; } else cur += c; } out.push(cur); return out; };
+      const [head, ...lines] = text.split(/\r?\n/).filter(Boolean); const cols = parse(head).map((h) => h.trim().toLowerCase()); let n = 0;
+      for (const l of lines) { const v = parse(l); const g = (k) => v[cols.indexOf(k)] ?? ''; if (!g('name')) continue;
+        let c = data.companies.find((x) => x.name.toLowerCase() === g('company').toLowerCase()); if (!c && g('company')) { c = { id: uid(), name: g('company'), industry: '' }; data.companies.push(c); }
+        data.people.push({ id: uid(), name: g('name'), title: g('title'), companyId: c?.id, email: g('email'), phone: g('phone'), status: g('status') || 'lead', owner: g('owner') || OWNERS[0], tags: g('tags') ? g('tags').split(';') : [], lastContact: today }); n++; }
+      commit(`Imported ${n} contacts`); toast(`Imported ${n} contacts`);
+    };
+  }
+
+  /* ---------------- dashboard ---------------- */
+  const pctChange = (now, before) => (before ? ((now - before) / before) * 100 : NaN);
+  function dashboard(root) {
+    const open = data.deals.filter((d) => d.stage !== 'won');
+    const won = data.deals.filter((d) => d.stage === 'won');
+    const pipelineValue = open.reduce((a, d) => a + d.value, 0);
+    const weighted = open.reduce((a, d) => a + d.value * STAGES.find((s) => s.id === d.stage).p, 0);
+    const winRate = data.deals.length ? Math.round((won.length / data.deals.length) * 100) : 0;
+    const rev = data.revenue || [];
+    const last = (n, off = 0) => rev.slice(Math.max(0, rev.length - n - off), rev.length - off).reduce((a, r) => a + r.value, 0);
+    const wk = last(7), prevWk = last(7, 7), mo = last(30), prevMo = rev.length >= 45 ? last(15, 30) * 2 : 0;
+    const newDeals = data.deals.filter((d) => d.created > day(-30));
+    const newValue = newDeals.reduce((a, d) => a + d.value, 0);
+    const kpi = (label, value, d, sub) => `<div class="panel kpi"><div class="kpi-head"><span>${label}</span>${d}</div><div class="kpi-value num">${value}</div><div class="sub">${sub}</div></div>`;
+    const closing = open.filter((d) => d.close >= today && d.close <= day(30)).sort((a, b) => a.close.localeCompare(b.close));
+    const due = data.tasks.filter((t) => !t.done && t.due <= day(1)).sort((a, b) => a.due.localeCompare(b.due));
+    root.innerHTML = `
+      <div class="kpis">
+        ${kpi('Revenue this week', short(wk), delta(pctChange(wk, prevWk)), `<b class="${wk >= prevWk ? 'up' : 'down'}">${wk >= prevWk ? '+' : '−'}${short(Math.abs(wk - prevWk))}</b> vs last week`)}
+        ${kpi('Open pipeline', short(pipelineValue), newValue && pipelineValue > newValue ? delta((newValue / (pipelineValue - newValue)) * 100) : '', newDeals.length ? `<b class="up">+${newDeals.length}</b> new deals in 30 days` : `${open.length} open deals`)}
+        ${kpi('Weighted forecast', short(weighted), '', 'by stage probability')}
+        ${kpi('Win rate', winRate + '%', '', `${won.length} won of ${data.deals.length}`)}
+      </div>
+      <section class="panel">
+        <div class="card-head"><div><h2>Revenue over time</h2><div class="card-big num">${money(mo)}</div></div>${delta(pctChange(mo, prevMo))}</div>
+        <div class="chart" id="revchart"></div>
+      </section>
+      <div class="grid-2">
+        <section class="panel" id="leads"></section>
+        <section class="panel"><div class="card-head"><div><h2>Open value by stage</h2><div class="card-big num">${money(pipelineValue)}</div></div></div>
+          ${groupedBars(STAGES.filter((s) => s.id !== 'won').map((s) => ({ label: s.name, values: OWNERS.map((o) => open.filter((d) => d.stage === s.id && d.owner === o).reduce((a, d) => a + d.value, 0)) })), OWNERS.map((o) => o.split(' ')[0]), short)}
+          <div style="height:18px"></div></section>
+      </div>
+      <div class="grid-3">
+        <section class="panel"><div class="card-head"><h2>Closing in 30 days</h2><a href="#/pipeline">All deals</a></div><div class="card-body list">
+          ${closing.slice(0, 5).map((d) => `<div class="list-row">${avatar(d.owner)}<div class="grow">${esc(d.name)}<small>${esc(company(person(d.contactId)?.companyId)?.name || '')}, ${fmtDate(d.close)}</small></div><span class="num">${short(d.value)}</span></div>`).join('') || '<p class="muted">Nothing closing soon.</p>'}
+        </div></section>
+        <section class="panel"><div class="card-head"><h2>Tasks due</h2><a href="#/tasks">All tasks</a></div><div class="card-body list">
+          ${due.slice(0, 5).map((t) => `<div class="list-row"><span class="dot" style="background:${t.due < today ? 'var(--down)' : 'var(--ink-3)'}"></span><div class="grow">${esc(t.title)}<small>${esc(person(t.contactId)?.name || '')}, ${t.due < today ? 'overdue' : fmtDate(t.due)}</small></div></div>`).join('') || '<p class="muted">You are all caught up.</p>'}
+        </div></section>
+        <section class="panel"><div class="card-head"><h2>Recent activity</h2></div><div class="card-body list">
+          ${data.activity.slice(0, 5).map((a) => `<div class="list-row"><div class="grow">${esc(a.text)}<small>${fmtDate(a.at)}</small></div></div>`).join('')}
+        </div></section>
+      </div>`;
+    areaChart($('#revchart', root), rev.map((r) => ({ label: fmtDate(r.date), tip: new Date(r.date + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }), value: r.value })), (v, axis) => (axis ? (v >= 1000 ? Math.round(v / 1000) + 'k' : String(Math.round(v))) : money(v)));
+    leadsCard($('#leads', root));
+  }
+  /** Leads card: underline tabs, a segmented bar and count tiles. */
+  function leadsCard(el) {
+    const tabs = {
+      status: ['Status', [['lead', 'Leads'], ['prospect', 'Prospects'], ['customer', 'Customers']].map(([k, l]) => [l, data.people.filter((p) => p.status === k).length, 'people'])],
+      stage: ['Stage', STAGES.map((s) => [s.name, data.deals.filter((d) => d.stage === s.id).length, 'deals'])],
+      owner: ['Owner', OWNERS.map((o) => [o.split(' ')[0], data.deals.filter((d) => d.owner === o && d.stage !== 'won').length, 'open'])],
+    };
+    const cur = state.leadsTab in tabs ? state.leadsTab : 'status';
+    const rows = tabs[cur][1]; const sum = Math.max(1, rows.reduce((a, r) => a + r[1], 0));
+    el.innerHTML = `<div class="card-head"><h2>Leads and deals</h2></div>
+      <div class="tabs-u" role="tablist">${Object.entries(tabs).map(([k, [l]]) => `<button type="button" role="tab" aria-selected="${k === cur}" data-tab="${k}">${l}</button>`).join('')}</div>
+      <div class="segbar" role="img" aria-label="Share by ${tabs[cur][0].toLowerCase()}">${rows.map((r, i) => `<i style="flex:${Math.max(r[1], 0.15)};background:${GREYS[i % 4]}"></i>`).join('')}</div>
+      <div class="tiles">${rows.slice(0, 4).map((r, i) => `<div class="tile"><small><i class="dot" style="background:${GREYS[i % 4]}"></i>${esc(r[0])}</small><b class="num">${r[1]}<span>${r[2]}</span></b></div>`).join('')}</div>`;
+    el.querySelectorAll('[data-tab]').forEach((b) => (b.onclick = () => { state.leadsTab = b.dataset.tab; leadsCard(el); el.querySelector(`[data-tab="${b.dataset.tab}"]`).focus(); }));
+  }
+
+  /* ---------------- tasks ---------------- */
+  function tasks(root) {
+    const list = data.tasks.filter((t) => hit(t.title, person(t.contactId)?.name));
+    const groups = [
+      ['Overdue', list.filter((t) => !t.done && t.due < today), 'overdue'], ['Today', list.filter((t) => !t.done && t.due === today), ''],
+      ['Upcoming', list.filter((t) => !t.done && t.due > today), ''], ['Done', list.filter((t) => t.done), ''],
+    ];
+    root.innerHTML = groups.filter(([, l]) => l.length).map(([name, l, cls]) => `
+      <section><h2 class="group-title ${cls}">${name} <span class="num muted">${l.length}</span></h2><div class="panel">
+      ${l.sort((a, b) => a.due.localeCompare(b.due)).map((t) => `<div class="task ${t.done ? 'done' : ''}"><input type="checkbox" data-id="${t.id}" ${t.done ? 'checked' : ''} aria-label="Mark ${esc(t.title)} done" />
+        <div class="grow"><div class="t">${esc(t.title)}</div><small class="muted">${esc(person(t.contactId)?.name || 'No contact')}, ${fmtDate(t.due)}, ${esc(t.owner)}</small></div>
+        <button class="btn sm ghost" type="button" data-edit="${t.id}">Edit</button></div>`).join('')}</div></section>`).join('') || '<div class="panel empty">No tasks yet. Add one with New task.</div>';
+    root.querySelectorAll('input[type=checkbox]').forEach((c) => (c.onchange = () => { const t = data.tasks.find((x) => x.id === c.dataset.id); t.done = c.checked; commit(`${t.done ? 'Completed' : 'Reopened'} task: ${t.title}`); }));
+    root.querySelectorAll('[data-edit]').forEach((b) => (b.onclick = () => taskDialog(data.tasks.find((t) => t.id === b.dataset.edit))));
+  }
+
+  /* ---------------- inbox ---------------- */
+  function inbox(root) {
+    const list = data.tickets.filter((t) => hit(t.subject, person(t.contactId)?.name, t.messages.map((m) => m.text).join(' ')));
+    if (!state.ticket || !list.find((t) => t.id === state.ticket)) state.ticket = list[0]?.id;
+    const t = data.tickets.find((x) => x.id === state.ticket);
+    if (t && t.unread) { t.unread = false; db.save(data); setTimeout(renderNav); }
+    root.innerHTML = `<div class="inbox">
+      <section class="panel" role="listbox" aria-label="Tickets">${list.map((x) => `<button type="button" role="option" class="ticket ${x.unread ? 'unread' : ''}" aria-selected="${x.id === state.ticket}" data-id="${x.id}">
+        <span class="row"><b>${esc(x.subject)}</b><span class="chip">${esc(x.status.charAt(0).toUpperCase() + x.status.slice(1))}</span></span><small>${esc(person(x.contactId)?.name || '')}: ${esc(x.messages[x.messages.length - 1].text)}</small></button>`).join('') || '<div class="empty">No tickets.</div>'}</section>
+      ${t ? `<section class="panel thread" aria-label="Conversation">
+        <div class="card-head" style="flex-wrap:wrap;gap:8px"><h2>${esc(t.subject)}</h2>
+          <span class="toolbar"><select class="input" id="tstatus" style="width:auto" aria-label="Status">${opts(['open', 'pending', 'closed'], t.status)}</select>
+          <select class="input" id="tassignee" style="width:auto" aria-label="Assignee">${opts(OWNERS, t.assignee)}</select></span></div>
+        <div class="msgs" id="msgs">${t.messages.map((m) => `<div class="msg ${m.from === 'me' ? 'me' : ''}"><small>${m.from === 'me' ? esc(t.assignee) : esc(person(t.contactId)?.name || 'Customer')}, ${fmtDate(m.at)}</small>${esc(m.text)}</div>`).join('')}</div>
+        <form class="composer" id="reply"><label class="sr" for="replytext">Reply</label><textarea class="input" id="replytext" rows="2" placeholder="Write a reply. Ctrl+Enter sends."></textarea><button class="btn primary" type="submit">Send reply</button></form>
+      </section>` : ''}</div>`;
+    root.querySelectorAll('.ticket').forEach((b) => (b.onclick = () => { state.ticket = b.dataset.id; render(); }));
+    if (!t) return;
+    const msgs = $('#msgs', root); msgs.scrollTop = msgs.scrollHeight;
+    $('#tstatus', root).onchange = (e) => { t.status = e.target.value; commit(`Ticket "${t.subject}" set to ${t.status}`); };
+    $('#tassignee', root).onchange = (e) => { t.assignee = e.target.value; commit(`Ticket "${t.subject}" assigned to ${t.assignee}`); };
+    const send = () => { const v = $('#replytext', root).value.trim(); if (!v) return; t.messages.push({ from: 'me', text: v, at: today }); if (t.status === 'open') t.status = 'pending'; commit(`Replied to "${t.subject}"`); toast('Reply sent'); };
+    $('#reply', root).onsubmit = (e) => { e.preventDefault(); send(); };
+    $('#replytext', root).onkeydown = (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); send(); } };
+  }
+
+  /* ---------------- dialogs ---------------- */
+  const dlg = $('#dlg');
+  function openDialog(title, body, onSave, onDelete) {
+    dlg.innerHTML = `<form method="dialog" id="f"><div class="dlg-head"><h2>${esc(title)}</h2><button class="btn ghost sm" value="cancel" type="submit" aria-label="Close">Close</button></div>
+      <div class="dlg-body">${body}</div><div class="dlg-foot">${onDelete ? '<button class="btn danger left" type="button" id="del">Delete</button>' : ''}<button class="btn" value="cancel" type="submit">Cancel</button><button class="btn primary" value="save" type="submit">Save</button></div></form>`;
+    const f = $('#f', dlg);
+    f.onsubmit = (e) => { if (e.submitter?.value !== 'save') return; if (!f.reportValidity()) { e.preventDefault(); return; } const fd = Object.fromEntries(new FormData(f)); onSave(fd); };
+    if (onDelete) $('#del', dlg).onclick = () => { if (confirm('Delete this record? This cannot be undone.')) { onDelete(); dlg.close(); } };
+    dlg.showModal(); dlg.querySelector('input,select,textarea')?.focus();
+  }
+  const field = (label, html, full) => `<label class="field ${full ? 'full' : ''}">${label}${html}</label>`;
+  function dealDialog(d) {
+    const people = data.people.map((p) => [p.id, `${p.name} — ${company(p.companyId)?.name || ''}`]);
+    openDialog(d ? 'Edit deal' : 'New deal',
+      field('Deal name', `<input class="input" name="name" required maxlength="80" value="${esc(d?.name)}">`, true) +
+      field('Value (USD)', `<input class="input num" name="value" type="number" min="0" step="100" required value="${esc(d?.value ?? '')}">`) +
+      field('Stage', `<select class="input" name="stage">${opts(STAGES.map((s) => [s.id, s.name]), d?.stage || 'lead')}</select>`) +
+      field('Contact', `<select class="input" name="contactId">${opts(people, d?.contactId)}</select>`) +
+      field('Owner', `<select class="input" name="owner">${opts(OWNERS, d?.owner)}</select>`) +
+      field('Expected close', `<input class="input" name="close" type="date" required value="${esc(d?.close || day(30))}">`),
+      (v) => { const rec = { ...v, value: Number(v.value) || 0 }; if (d) { Object.assign(d, rec); commit(`Updated ${d.name}`); toast('Deal saved'); } else { data.deals.push({ id: uid(), created: today, ...rec }); commit(`Created ${rec.name}`); toast('Deal created'); } },
+      d ? () => { data.deals = data.deals.filter((x) => x.id !== d.id); commit(`Deleted ${d.name}`); toast('Deal deleted'); } : null);
+  }
+  function contactDialog(p) {
+    openDialog(p ? 'Edit contact' : 'New contact',
+      field('Full name', `<input class="input" name="name" required maxlength="80" value="${esc(p?.name)}">`) +
+      field('Job title', `<input class="input" name="title" maxlength="80" value="${esc(p?.title)}">`) +
+      field('Email', `<input class="input" name="email" type="email" value="${esc(p?.email)}">`) +
+      field('Phone', `<input class="input" name="phone" type="tel" value="${esc(p?.phone)}">`) +
+      field('Company', `<input class="input" name="company" list="cos" value="${esc(company(p?.companyId)?.name)}"><datalist id="cos">${data.companies.map((c) => `<option value="${esc(c.name)}">`).join('')}</datalist>`) +
+      field('Status', `<select class="input" name="status">${opts([['lead', 'Lead'], ['prospect', 'Prospect'], ['customer', 'Customer']], p?.status || 'lead')}</select>`) +
+      field('Owner', `<select class="input" name="owner">${opts(OWNERS, p?.owner)}</select>`) +
+      field('Tags', `<input class="input" name="tags" placeholder="priority; renewal" value="${esc(p?.tags.join('; '))}">`) +
+      (p ? `<div class="full muted">Deals: ${data.deals.filter((d) => d.contactId === p.id).map((d) => esc(d.name)).join(', ') || 'none'}</div>` : ''),
+      (v) => { let c = data.companies.find((x) => x.name.toLowerCase() === v.company.trim().toLowerCase()); if (!c && v.company.trim()) { c = { id: uid(), name: v.company.trim(), industry: '' }; data.companies.push(c); }
+        const rec = { name: v.name, title: v.title, email: v.email, phone: v.phone, status: v.status, owner: v.owner, companyId: c?.id, tags: v.tags.split(/[;,]/).map((t) => t.trim()).filter(Boolean) };
+        if (p) { Object.assign(p, rec); commit(`Updated ${p.name}`); toast('Contact saved'); } else { data.people.push({ id: uid(), lastContact: today, ...rec }); commit(`Added ${rec.name}`); toast('Contact added'); } },
+      p ? () => { data.people = data.people.filter((x) => x.id !== p.id); commit(`Deleted ${p.name}`); toast('Contact deleted'); } : null);
+  }
+  function taskDialog(t) {
+    openDialog(t ? 'Edit task' : 'New task',
+      field('Task', `<input class="input" name="title" required maxlength="120" value="${esc(t?.title)}">`, true) +
+      field('Due', `<input class="input" name="due" type="date" required value="${esc(t?.due || today)}">`) +
+      field('Contact', `<select class="input" name="contactId"><option value="">None</option>${opts(data.people.map((p) => [p.id, p.name]), t?.contactId)}</select>`) +
+      field('Owner', `<select class="input" name="owner">${opts(OWNERS, t?.owner)}</select>`),
+      (v) => { if (t) { Object.assign(t, v); commit(`Updated task: ${t.title}`); } else { data.tasks.push({ id: uid(), done: false, ...v }); commit(`Added task: ${v.title}`); } toast('Task saved'); },
+      t ? () => { data.tasks = data.tasks.filter((x) => x.id !== t.id); commit(`Deleted task: ${t.title}`); } : null);
+  }
+  function ticketDialog() {
+    openDialog('New ticket',
+      field('Subject', `<input class="input" name="subject" required maxlength="120">`, true) +
+      field('Customer', `<select class="input" name="contactId">${opts(data.people.map((p) => [p.id, p.name]))}</select>`) +
+      field('Assignee', `<select class="input" name="assignee">${opts(OWNERS)}</select>`) +
+      field('Message', `<textarea class="input" name="text" rows="4" required></textarea>`, true),
+      (v) => { const t = { id: uid(), subject: v.subject, contactId: v.contactId, assignee: v.assignee, status: 'open', unread: false, messages: [{ from: 'them', text: v.text, at: today }] }; data.tickets.unshift(t); state.ticket = t.id; commit(`Opened ticket "${v.subject}"`); toast('Ticket created'); });
+  }
+
+  /* ---------------- global wiring ---------------- */
+  $('#new').onclick = () => VIEWS[route()].create();
+  $('#q').oninput = () => render();
+  $('#reset').onclick = () => { if (confirm('Replace all data with the demo data?')) { data = seed(); db.save(data); render(); toast('Demo data restored'); } };
+  const theme = localStorage.getItem('relaycrm:theme') || 'dark';
+  const applyTheme = (t) => { document.documentElement.dataset.theme = t; $('#theme').innerHTML = icon(t === 'dark' ? 'sun' : 'moon') + `<span>${t === 'dark' ? 'Light mode' : 'Dark mode'}</span>`; };
+  $('#reset').innerHTML = icon('reset') + '<span>Reset demo data</span>';
+  $('#searchIcon').outerHTML = icon('search');
+  applyTheme(theme);
+  $('#theme').onclick = () => { const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; localStorage.setItem('relaycrm:theme', t); applyTheme(t); };
+  document.addEventListener('keydown', (e) => { if (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && !dlg.open) { e.preventDefault(); $('#q').focus(); } });
+  addEventListener('hashchange', () => { render(); $('#view').focus({ preventScroll: true }); });
+  render();
+})();
+</script>
+</body>
+</html>

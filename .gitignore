@@ -1,0 +1,22 @@
+# Build output
+node_modules/
+dist/
+
+# ---- Secrets: never commit keys, tokens or env files ----
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+secrets/
+**/vault.json
+**/.vault-key
+**/ai-settings.json
+.npmrc
+
+# VibeStudio per-project working data (captures, backups) and local tooling
+.vibestudio/
+.claude/settings.local.json
+*.log

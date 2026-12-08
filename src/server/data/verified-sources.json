@@ -1,0 +1,587 @@
+{
+  "verifiedAt": "2026-12-08",
+  "method": "GitHub REST API /repos/{owner}/{repo} (license.spdx_id, stargazers_count, archived)",
+  "repos": [
+    {
+      "repo": "nordtheme/nord",
+      "ok": true,
+      "license": "MIT",
+      "stars": 6927,
+      "archived": false,
+      "description": "An arctic, north-bluish color palette.",
+      "homepage": "https://www.nordtheme.com",
+      "topics": [
+        "color-palette",
+        "color-scheme",
+        "color-theme",
+        "colors",
+        "colorscheme",
+        "palette"
+      ],
+      "pushed": "2023-10-18"
+    },
+    {
+      "repo": "dracula/dracula-theme",
+      "ok": true,
+      "license": "MIT",
+      "stars": 23629,
+      "archived": false,
+      "description": "🧛🏻‍♂️ One theme. All platforms.",
+      "homepage": "https://draculatheme.com",
+      "topics": [],
+      "pushed": "2026-12-01"
+    },
+    {
+      "repo": "altercation/solarized",
+      "ok": true,
+      "license": "MIT",
+      "stars": 16019,
+      "archived": false,
+      "description": "precision color scheme for multiple applications (terminal, vim, etc.) with both dark/light modes",
+      "homepage": "http://ethanschoonover.com/solarized",
+      "topics": [],
+      "pushed": "2024-07-11"
+    },
+    {
+      "repo": "morhetz/gruvbox",
+      "ok": true,
+      "license": null,
+      "stars": 15858,
+      "archived": false,
+      "description": "Retro groove color scheme for Vim",
+      "homepage": null,
+      "topics": [],
+      "pushed": "2026-09-18"
+    },
+    {
+      "repo": "catppuccin/catppuccin",
+      "ok": true,
+      "license": "MIT",
+      "stars": 20000,
+      "archived": false,
+      "description": "😸 Soothing pastel theme for the high-spirited!",
+      "homepage": "https://catppuccin.com",
+      "topics": [
+        "catppuccin",
+        "color-palette",
+        "color-scheme",
+        "customization",
+        "dark-theme",
+        "eye-candy"
+      ],
+      "pushed": "2026-07-25"
+    },
+    {
+      "repo": "rose-pine/rose-pine-theme",
+      "ok": true,
+      "license": "MIT",
+      "stars": 1640,
+      "archived": false,
+      "description": "All natural pine, faux fur and a bit of soho vibes for the classy minimalist",
+      "homepage": "https://rosepinetheme.com",
+      "topics": [
+        "aesthetic",
+        "colorscheme",
+        "palette",
+        "syntax-theme",
+        "ui-theme"
+      ],
+      "pushed": "2026-07-05"
+    },
+    {
+      "repo": "tokyo-night/tokyo-night-vscode-theme",
+      "ok": true,
+      "license": "MIT",
+      "stars": 2454,
+      "archived": false,
+      "description": "A clean, dark Visual Studio Code theme that celebrates the lights of Downtown Tokyo at night.",
+      "homepage": null,
+      "topics": [],
+      "pushed": "2025-02-05"
+    },
+    {
+      "repo": "sainnhe/everforest",
+      "ok": true,
+      "license": "MIT",
+      "stars": 4297,
+      "archived": false,
+      "description": "🌲 Comfortable & Pleasant Color Scheme for Vim",
+      "homepage": null,
+      "topics": [
+        "airline",
+        "color-scheme",
+        "lightline",
+        "theme",
+        "vim"
+      ],
+      "pushed": "2026-06-08"
+    },
+    {
+      "repo": "kepano/flexoki",
+      "ok": true,
+      "license": "MIT",
+      "stars": 3901,
+      "archived": false,
+      "description": "An inky color scheme for prose and code.",
+      "homepage": "https://stephango.com/flexoki",
+      "topics": [
+        "alacritty",
+        "color",
+        "color-scheme",
+        "colors",
+        "ghostty",
+        "intellij"
+      ],
+      "pushed": "2026-03-07"
+    },
+    {
+      "repo": "rebelot/kanagawa.nvim",
+      "ok": true,
+      "license": "MIT",
+      "stars": 6467,
+      "archived": false,
+      "description": "NeoVim dark colorscheme inspired by the colors of the famous painting by Katsushika Hokusai.",
+      "homepage": null,
+      "topics": [
+        "lsp",
+        "lua",
+        "neovim",
+        "neovim-colorscheme",
+        "neovim-theme",
+        "nvim"
+      ],
+      "pushed": "2026-05-10"
+    },
+    {
+      "repo": "radix-ui/colors",
+      "ok": true,
+      "license": "MIT",
+      "stars": 1767,
+      "archived": false,
+      "description": "A gorgeous, accessible color system.",
+      "homepage": "https://www.radix-ui.com/colors",
+      "topics": [
+        "color",
+        "color-palette",
+        "colors",
+        "design",
+        "design-system",
+        "ui"
+      ],
+      "pushed": "2025-12-17"
+    },
+    {
+      "repo": "primer/primitives",
+      "ok": true,
+      "license": "MIT",
+      "stars": 424,
+      "archived": false,
+      "description": "Color, typography, and spacing primitives in json.",
+      "homepage": "https://primer.style/primitives",
+      "topics": [
+        "design-system",
+        "design-tokens",
+        "style-dictionary"
+      ],
+      "pushed": "2026-12-07"
+    },
+    {
+      "repo": "radix-ui/primitives",
+      "ok": true,
+      "license": "MIT",
+      "stars": 19818,
+      "archived": false,
+      "description": "Radix Primitives is an open-source UI component library for building high-quality, accessible design systems and web apps. Maintained by @workos.",
+      "homepage": "https://radix-ui.com/primitives",
+      "topics": [
+        "accessibility",
+        "colors",
+        "component-library",
+        "design-systems",
+        "radix-ui",
+        "react"
+      ],
+      "pushed": "2026-12-07"
+    },
+    {
+      "repo": "shadcn-ui/ui",
+      "ok": true,
+      "license": "MIT",
+      "stars": 130181,
+      "archived": false,
+      "description": "Composable, accessible components with thoughtful defaults. Build your own component library with code you can customize, extend, and make your own.",
+      "homepage": "https://ui.shadcn.com",
+      "topics": [
+        "ai",
+        "base-ui",
+        "components",
+        "gen-ui",
+        "generative-ai",
+        "generative-ui"
+      ],
+      "pushed": "2026-12-07"
+    },
+    {
+      "repo": "emilkowalski/sonner",
+      "ok": true,
+      "license": "MIT",
+      "stars": 13461,
+      "archived": false,
+      "description": "An opinionated toast component for React.",
+      "homepage": "https://sonner.emilkowal.ski",
+      "topics": [
+        "notifications",
+        "react",
+        "toast"
+      ],
+      "pushed": "2026-08-10"
+    },
+    {
+      "repo": "emilkowalski/vaul",
+      "ok": true,
+      "license": "MIT",
+      "stars": 8841,
+      "archived": false,
+      "description": "A drawer component for React.",
+      "homepage": "https://vaul.emilkowal.ski",
+      "topics": [
+        "dialog",
+        "drawer",
+        "react"
+      ],
+      "pushed": "2025-10-03"
+    },
+    {
+      "repo": "dip/cmdk",
+      "ok": true,
+      "license": "MIT",
+      "stars": 13325,
+      "archived": false,
+      "description": "Fast, unstyled command menu React component.",
+      "homepage": null,
+      "topics": [
+        "combobox",
+        "command-menu",
+        "command-palette",
+        "radix-ui",
+        "react"
+      ],
+      "pushed": "2025-10-29"
+    },
+    {
+      "repo": "DavidHDev/react-bits",
+      "ok": true,
+      "license": "NOASSERTION",
+      "stars": 53716,
+      "archived": false,
+      "description": "The largest open-source library of animated, interactive, and customizable React & Next.js components for building standout web products and experiences. Built for humans and AI agents.",
+      "homepage": "https://reactbits.dev",
+      "topics": [
+        "3d",
+        "animations",
+        "component-library",
+        "components",
+        "components-library",
+        "components-react"
+      ],
+      "pushed": "2026-12-06"
+    },
+    {
+      "repo": "magicuidesign/magicui",
+      "ok": true,
+      "license": "MIT",
+      "stars": 24072,
+      "archived": false,
+      "description": "UI Library for Design Engineers. Animated components and effects you can copy and paste into your apps. Free. Open Source.",
+      "homepage": "https://magicui.design",
+      "topics": [
+        "components",
+        "framer-motion",
+        "nextjs",
+        "react",
+        "shadcn-ui",
+        "tailwindcss"
+      ],
+      "pushed": "2026-12-07"
+    },
+    {
+      "repo": "motiondivision/motion",
+      "ok": true,
+      "license": "MIT",
+      "stars": 36183,
+      "archived": false,
+      "description": "A modern animation library for React and JavaScript",
+      "homepage": "https://motion.dev",
+      "topics": [
+        "animation",
+        "animation-js",
+        "motion",
+        "react",
+        "reactanimations",
+        "spring"
+      ],
+      "pushed": "2026-12-07"
+    },
+    {
+      "repo": "juliangarnier/anime",
+      "ok": true,
+      "license": "MIT",
+      "stars": 75558,
+      "archived": false,
+      "description": "JavaScript animation engine",
+      "homepage": "https://animejs.com",
+      "topics": [
+        "animation",
+        "anime",
+        "canvas",
+        "css",
+        "javascript",
+        "javascript-library"
+      ],
+      "pushed": "2026-12-01"
+    },
+    {
+      "repo": "darkroomengineering/lenis",
+      "ok": true,
+      "license": "MIT",
+      "stars": 17690,
+      "archived": false,
+      "description": "Smooth scroll as it should be",
+      "homepage": "https://lenis.dev",
+      "topics": [
+        "darkroom-engineering",
+        "performance",
+        "react",
+        "scroll",
+        "smooth",
+        "smooth-scroll"
+      ],
+      "pushed": "2026-12-03"
+    },
+    {
+      "repo": "barvian/number-flow",
+      "ok": true,
+      "license": "MIT",
+      "stars": 7869,
+      "archived": false,
+      "description": "An animated number component for React, Vue, Svelte, and TS/JS.",
+      "homepage": "https://number-flow.barvian.me",
+      "topics": [
+        "accessible",
+        "animation",
+        "odometer",
+        "react",
+        "svelte",
+        "vue"
+      ],
+      "pushed": "2026-09-20"
+    },
+    {
+      "repo": "mui/base-ui",
+      "ok": true,
+      "license": "MIT",
+      "stars": 11587,
+      "archived": false,
+      "description": "Unstyled UI components for building accessible web apps and design systems. From the creators of Radix, Floating UI, and Material UI.",
+      "homepage": "https://base-ui.com",
+      "topics": [
+        "accessibility",
+        "base-ui",
+        "components",
+        "design-system",
+        "react",
+        "react-components"
+      ],
+      "pushed": "2026-12-07"
+    },
+    {
+      "repo": "tremorlabs/tremor",
+      "ok": true,
+      "license": "Apache-2.0",
+      "stars": 3775,
+      "archived": false,
+      "description": "Copy & Paste React components to build modern web applications. ",
+      "homepage": "https://tremor.so",
+      "topics": [
+        "components",
+        "dashboard",
+        "radix-ui",
+        "react",
+        "tailwindcss",
+        "typescript"
+      ],
+      "pushed": "2025-10-10"
+    },
+    {
+      "repo": "TanStack/table",
+      "ok": true,
+      "license": "MIT",
+      "stars": 28755,
+      "archived": false,
+      "description": "🤖 Headless UI for building powerful tables & datagrids for TS/JS -  React-Table, Vue-Table, Solid-Table, Svelte-Table",
+      "homepage": "https://tanstack.com/table",
+      "topics": [
+        "datagrid",
+        "datagrids",
+        "datatable",
+        "filtering",
+        "grid",
+        "grouping"
+      ],
+      "pushed": "2026-12-07"
+    },
+    {
+      "repo": "twentyhq/twenty",
+      "ok": true,
+      "license": "NOASSERTION",
+      "stars": 61993,
+      "archived": false,
+      "description": "The open alternative to Salesforce, designed for AI.",
+      "homepage": "https://twenty.com",
+      "topics": [
+        "crm",
+        "crm-system",
+        "customer",
+        "good-first-issue",
+        "graphql",
+        "hacktoberfest"
+      ],
+      "pushed": "2026-12-08"
+    },
+    {
+      "repo": "marmelab/atomic-crm",
+      "ok": true,
+      "license": "MIT",
+      "stars": 1479,
+      "archived": false,
+      "description": "A full-featured CRM built with React, shadcn/ui, and Supabase.",
+      "homepage": "http://marmelab.com/atomic-crm/",
+      "topics": [
+        "crm",
+        "react",
+        "react-admin",
+        "react-hook-form",
+        "react-query",
+        "react-router"
+      ],
+      "pushed": "2026-12-07"
+    },
+    {
+      "repo": "krayin/laravel-crm",
+      "ok": true,
+      "license": "MIT",
+      "stars": 24291,
+      "archived": false,
+      "description": "Krayin CRM is Free & Open Source CRM Built with Laravel for Customer, Lead, and Sales Management.",
+      "homepage": "https://krayincrm.com",
+      "topics": [
+        "cloud",
+        "cloudhosting",
+        "crm",
+        "crm-multi-tenant-saas",
+        "crm-platform",
+        "hacktoberfest"
+      ],
+      "pushed": "2026-12-07"
+    },
+    {
+      "repo": "refinedev/refine",
+      "ok": true,
+      "license": "MIT",
+      "stars": 36118,
+      "archived": false,
+      "description": "A React Framework for building  internal tools, admin panels, dashboards & B2B apps with unmatched flexibility.",
+      "homepage": "https://refine.dev",
+      "topics": [
+        "admin",
+        "admin-ui",
+        "ant-design",
+        "crud",
+        "developer-tools",
+        "frontend-framework"
+      ],
+      "pushed": "2026-09-10"
+    },
+    {
+      "repo": "sindresorhus/awesome",
+      "ok": true,
+      "license": "CC0-1.0",
+      "stars": 549107,
+      "archived": false,
+      "description": "😎 Awesome lists about all kinds of interesting topics [NOTE: Pull requests are temporarily disabled until I have a chance to catch up with the existing ones]",
+      "homepage": null,
+      "topics": [
+        "awesome",
+        "awesome-list",
+        "lists",
+        "resources",
+        "unicorns"
+      ],
+      "pushed": "2026-09-02"
+    },
+    {
+      "repo": "brillout/awesome-react-components",
+      "ok": true,
+      "license": "CC0-1.0",
+      "stars": 49051,
+      "archived": false,
+      "description": "Curated List of React Components & Libraries.",
+      "homepage": null,
+      "topics": [
+        "awesome",
+        "awesome-list",
+        "react",
+        "react-component",
+        "react-components"
+      ],
+      "pushed": "2026-01-26"
+    },
+    {
+      "repo": "awesome-css-group/awesome-css",
+      "ok": true,
+      "license": "CC-BY-SA-4.0",
+      "stars": 5672,
+      "archived": false,
+      "description": ":art: A curated contents of amazing CSS :)",
+      "homepage": null,
+      "topics": [
+        "awesome",
+        "awesome-list",
+        "css",
+        "list"
+      ],
+      "pushed": "2026-11-24"
+    },
+    {
+      "repo": "VoltAgent/awesome-design-md",
+      "ok": true,
+      "license": "MIT",
+      "stars": 136803,
+      "archived": false,
+      "description": "A collection of DESIGN.md files analysis by popular brand design systems. Drop one into your project and let coding agents generate a matching UI.",
+      "homepage": "https://getdesign.md/design-md-pro",
+      "topics": [
+        "awesome-list",
+        "design-md",
+        "design-system",
+        "design-tokens",
+        "figma",
+        "landing-page"
+      ],
+      "pushed": "2026-12-06"
+    },
+    {
+      "repo": "anthropics/skills",
+      "ok": true,
+      "license": null,
+      "stars": 205527,
+      "archived": false,
+      "description": "Public repository for Agent Skills",
+      "homepage": null,
+      "topics": [
+        "agent-skills"
+      ],
+      "pushed": "2026-12-04"
+    }
+  ]
+}
