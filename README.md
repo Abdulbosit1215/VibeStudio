@@ -67,6 +67,47 @@ Then connect your coding agents (MCP server and skills, with automatic config ba
 vibestudio setup --all-detected
 ```
 
+<details>
+<summary>Add the MCP server by hand instead</summary>
+
+`setup` also installs the agent skills; adding the server by hand gives you the 11 tools only. Every config runs `vibestudio mcp`.
+
+**Claude Code**
+
+```powershell
+claude mcp add vibestudio -- vibestudio mcp
+```
+
+**Codex**
+
+```powershell
+codex mcp add vibestudio -- vibestudio mcp
+```
+
+**Cursor** (`~/.cursor/mcp.json`)
+
+```json
+{
+  "mcpServers": {
+    "vibestudio": { "command": "vibestudio", "args": ["mcp"] }
+  }
+}
+```
+
+**VS Code** (`mcp.json` in your user settings, or `.vscode/mcp.json` in a project)
+
+```json
+{
+  "servers": {
+    "vibestudio": { "type": "stdio", "command": "vibestudio", "args": ["mcp"] }
+  }
+}
+```
+
+On Windows, if an agent can't start `vibestudio`, use `"command": "node"` with `"args": ["<npm global folder>/node_modules/vibestudio-mcp/dist/cli.js", "mcp"]`. `npm root -g` prints that folder. This is what `setup` writes.
+
+</details>
+
 ## Try it
 
 ```powershell
@@ -175,7 +216,7 @@ A twelfth tool, `vibestudio_record_pick`, is hidden from the model and only the 
 
 ## Development
 
-Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, checks, and pull request guidance.
+Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, checks, and pull request guidance, [SECURITY.md](SECURITY.md) to report a vulnerability privately, and the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ```powershell
 npm run typecheck      # server, MCP, CLI and web UI
@@ -208,48 +249,9 @@ Set `VIBESTUDIO_HOME` to test against a scratch data folder.
 
 ## Changelog
 
-**Latest:** the `/design` command with plain-word options, saved defaults and optional modules; the inline component picker; zod 4 (fixes GHSA-mrhx-c7xc-m3w5).
+**Latest (0.5.1):** the npm package ships the agent skills again, so `vibestudio setup` installs them. 0.5.0 brought the `/design` command, the inline component picker and a calmer interface.
 
-<details>
-<summary>v0.5: calmer interface</summary>
-
-- One neutral button style, with the accent kept for the single main action on a screen.
-- Video editor cleanup: shorter labels, one-row media filter, neutral track headers, a white playhead.
-- The icon browser starts empty until you search.
-- Relay and Ledger CRM templates redesigned as monochrome dashboards that work offline.
-- Store catalog opens with a "Start here" list and licence notes.
-
-</details>
-
-<details>
-<summary>v0.4 and v0.4.1: identity, site copy, CRM apps, open-source catalog</summary>
-
-- Copy a site from its link into `vibestudio-clones/`, with scripts removed and its palette, fonts and outline extracted.
-- Two single-file CRM apps (Relay and Ledger) you can try before copying into a project.
-- Open-source catalog: 169 libraries, APIs and skills in 10 categories, with licences as reported (check before you ship).
-- Image generation shows the free-tier wait instead of retrying, and takes an optional Pollinations key.
-- Reference-only links to footer.design, navbar.gallery, godly.design and refero.design, plus six original blueprints for the patterns they catalog.
-
-</details>
-
-<details>
-<summary>v0.3: store platform and your own keys</summary>
-
-- Encrypted per-provider key vault; an old plaintext key is migrated on first run.
-- Editable catalog with ratings, collections, export and import, and GitHub sources (repos, awesome-lists, skills repos).
-- Built-in brand styles, colour schemes, backgrounds, CRM templates, blueprints and motion prompts, all original or credited.
-- Shared motion tokens; only `transform` and `opacity` animate, and reduced motion is respected.
-
-</details>
-
-<details>
-<summary>v0.2: security, proxy, undo</summary>
-
-- The server answers only its own page (CSRF and DNS-rebinding protection).
-- The dev-server proxy works with Vite and Next.js, including hot reload.
-- Undo and redo in the website and video editors; light theme; faster start.
-
-</details>
+Every version is in [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 

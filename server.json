@@ -1,0 +1,27 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.Abdulbosit1215/vibestudio",
+  "title": "VibeStudio",
+  "description": "Visual website and video editor for coding agents: pin feedback on your page, your agent fixes it.",
+  "repository": {
+    "url": "https://github.com/Abdulbosit1215/VibeStudio",
+    "source": "github"
+  },
+  "websiteUrl": "https://github.com/Abdulbosit1215/VibeStudio#readme",
+  "version": "0.5.2",
+  "packages": [
+    {
+      "registryType": "npm",
+      "registryBaseUrl": "https://registry.npmjs.org",
+      "identifier": "vibestudio-mcp",
+      "version": "0.5.2",
+      "runtimeHint": "npx",
+      "transport": {
+        "type": "stdio"
+      },
+      "packageArguments": [
+        { "type": "positional", "value": "mcp" }
+      ]
+    }
+  ]
+}

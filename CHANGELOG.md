@@ -1,0 +1,61 @@
+# Changelog
+
+All notable changes to VibeStudio. Versions follow [Semantic Versioning](https://semver.org); each one is also on the [Releases](https://github.com/Abdulbosit1215/VibeStudio/releases) page.
+
+## 0.5.2 (unreleased)
+
+### Added
+- `server.json` for the [Official MCP Registry](https://registry.modelcontextprotocol.io), and `mcpName` in `package.json` so the registry can verify the npm package.
+- Each GitHub release now also publishes the server to the MCP Registry.
+- `glama.json` naming the maintainer for the Glama directory.
+- npm keywords and a Node.js 18+ `engines` field.
+- Manual MCP config for Claude Code, Codex, Cursor and VS Code in the README.
+- This changelog.
+
+### Changed
+- Re-running the release workflow no longer fails when a version is already on GitHub Packages.
+
+## 0.5.1 (2026-12-09)
+
+### Fixed
+- The npm package now includes the `skills/` folder. In 0.5.0, `vibestudio setup` connected agents but could not install the `vibestudio`, `design`, `design-quality` and `design-reasoning` skills.
+
+## 0.5.0 (2026-12-08)
+
+### Added
+- The `/design` command with plain-word options, saved defaults and optional modules.
+- The inline component picker (MCP Apps), with three live variants per component drawn in your project's colors.
+- Accessible dialogs: focus trap, Escape to close, focus returns to the button that opened them.
+- Release workflow publishing to npm and GitHub Packages.
+
+### Changed
+- Calmer interface: one neutral button style, with the accent kept for the single main action on a screen.
+- Redesigned agent inbox, connect dialog, project picker, feedback dialog and AI panel.
+- Video editor cleanup: shorter labels, one-row media filter, neutral track headers, a white playhead.
+- The icon browser starts empty until you search.
+- Relay and Ledger CRM templates redesigned as monochrome dashboards that work offline.
+- The Store catalog opens with a "Start here" list and license notes.
+
+### Security
+- zod 4 (fixes GHSA-mrhx-c7xc-m3w5).
+
+## 0.4.0 and 0.4.1
+
+- Copy a site from its link into `vibestudio-clones/`, with scripts removed and its palette, fonts and outline extracted.
+- Two single-file CRM apps (Relay and Ledger) you can try before copying into a project.
+- Open-source catalog: 169 libraries, APIs and skills in 10 categories, with licenses as reported.
+- Image generation shows the free-tier wait instead of retrying, and takes an optional Pollinations key.
+- Reference-only links to footer.design, navbar.gallery, godly.design and refero.design, plus six original blueprints for the patterns they catalog.
+
+## 0.3.0
+
+- Encrypted per-provider key vault; an old plaintext key is migrated on first run.
+- Editable catalog with ratings, collections, export and import, and GitHub sources (repos, awesome-lists, skills repos).
+- Built-in brand styles, color schemes, backgrounds, CRM templates, blueprints and motion prompts, all original or credited.
+- Shared motion tokens; only `transform` and `opacity` animate, and reduced motion is respected.
+
+## 0.2.0
+
+- The server answers only its own page (CSRF and DNS-rebinding protection).
+- The dev-server proxy works with Vite and Next.js, including hot reload.
+- Undo and redo in the website and video editors; light theme; faster start.
