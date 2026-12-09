@@ -7,6 +7,7 @@
 <p align="center">
 <a href="#license"><img src="https://img.shields.io/badge/license-MIT-141217?style=flat&colorA=141217&colorB=2563EB" alt="MIT license"></a>
 <a href="https://www.npmjs.com/package/vibestudio-mcp"><img src="https://img.shields.io/npm/v/vibestudio-mcp?style=flat&colorA=141217&colorB=2563EB&label=npm" alt="vibestudio-mcp on npm"></a>
+<a href="https://glama.ai/mcp/servers/Abdulbosit1215/VibeStudio"><img src="https://glama.ai/mcp/servers/Abdulbosit1215/VibeStudio/badges/score.svg" alt="VibeStudio MCP server on Glama" height="20"></a>
 <img src="https://img.shields.io/badge/node-18%2B-141217?style=flat&colorA=141217&colorB=2563EB" alt="Node 18 or later">
 <a href="#mcp-tools"><img src="https://img.shields.io/badge/MCP-11%20tools-141217?style=flat&colorA=141217&colorB=2563EB" alt="11 MCP tools"></a>
 <a href="#security-and-privacy"><img src="https://img.shields.io/badge/API%20keys-your%20own-141217?style=flat&colorA=141217&colorB=2563EB" alt="Bring your own API keys"></a>
