@@ -173,12 +173,14 @@ export function openNativeFolderPicker(initialDir?: string): Promise<string | nu
   if (process.platform !== 'win32') {
     return Promise.resolve(null);
   }
-  const safeInit = (initialDir || os.homedir()).replace(/'/g, "''");
+  // The starting folder travels in an environment variable, never inside the script text:
+  // PowerShell also ends strings at curly quotes, so escaping ' alone cannot make a path safe.
+  const initDir = initialDir || os.homedir();
   const script = `
 Add-Type -AssemblyName System.Windows.Forms
 $dlg = New-Object System.Windows.Forms.FolderBrowserDialog
 $dlg.Description = "Choose a website or video project folder for VibeStudio"
-$dlg.SelectedPath = '${safeInit}'
+$dlg.SelectedPath = $env:VIBESTUDIO_PICKER_START
 $dlg.ShowNewFolderButton = $false
 $top = New-Object System.Windows.Forms.Form
 $top.TopMost = $true
@@ -193,7 +195,7 @@ if ($res -eq [System.Windows.Forms.DialogResult]::OK) {
     execFile(
       'powershell.exe',
       ['-NoProfile', '-STA', '-Command', script],
-      { timeout: 120000 },
+      { timeout: 120000, env: { ...process.env, VIBESTUDIO_PICKER_START: initDir } },
       (err, stdout) => {
         if (err) {
           resolve(null);

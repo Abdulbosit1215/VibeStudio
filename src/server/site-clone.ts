@@ -12,7 +12,10 @@
  * - Size and count limits keep a hostile page from exhausting memory or disk.
  */
 import dns from 'node:dns/promises';
+import dnsCb from 'node:dns';
 import fs from 'node:fs';
+import http from 'node:http';
+import https from 'node:https';
 import net from 'node:net';
 import path from 'node:path';
 import type { BrandStyleData } from '../shared/store-types.js';
@@ -49,19 +52,53 @@ export interface CloneResult {
 /* ------------------------------------------------------------------ */
 /* SSRF guard                                                            */
 /* ------------------------------------------------------------------ */
-function isPrivateIp(ip: string): boolean {
-  if (net.isIPv4(ip)) {
-    const [a, b] = ip.split('.').map(Number);
-    return (
-      a === 0 || a === 10 || a === 127 || (a === 100 && b >= 64 && b <= 127) || (a === 169 && b === 254) ||
-      (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 192 && b === 0) ||
-      (a === 198 && (b === 18 || b === 19)) || a >= 224
-    );
+function isPrivateIpv4(ip: string): boolean {
+  const [a, b] = ip.split('.').map(Number);
+  return (
+    a === 0 || a === 10 || a === 127 || (a === 100 && b >= 64 && b <= 127) || (a === 169 && b === 254) ||
+    (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 192 && b === 0) ||
+    (a === 198 && (b === 18 || b === 19)) || a >= 224
+  );
+}
+
+/** Expands any IPv6 spelling (::, embedded dotted IPv4, zone id) to eight 16-bit groups. */
+function ipv6Groups(ip: string): number[] | null {
+  let v = ip.toLowerCase().replace(/%.*$/, '');
+  const dotted = v.match(/^(.*:)(\d+\.\d+\.\d+\.\d+)$/);
+  if (dotted) {
+    if (!net.isIPv4(dotted[2])) return null;
+    const [w, x, y, z] = dotted[2].split('.').map(Number);
+    v = `${dotted[1]}${((w << 8) | x).toString(16)}:${((y << 8) | z).toString(16)}`;
   }
-  const v = ip.toLowerCase();
-  if (v === '::' || v === '::1') return true;
-  if (v.startsWith('::ffff:')) return isPrivateIp(v.slice(7));
-  return /^(fc|fd|fe8|fe9|fea|feb|ff)/.test(v);
+  const halves = v.split('::');
+  if (halves.length > 2) return null;
+  const head = halves[0] ? halves[0].split(':') : [];
+  const tail = halves.length === 2 && halves[1] ? halves[1].split(':') : [];
+  const fill = halves.length === 2 ? 8 - head.length - tail.length : 0;
+  if (fill < 0 || (halves.length === 1 && head.length !== 8)) return null;
+  const groups = [...head, ...Array(fill).fill('0'), ...tail].map((g) => parseInt(g, 16));
+  return groups.length === 8 && groups.every((g) => Number.isInteger(g) && g >= 0 && g <= 0xffff) ? groups : null;
+}
+
+/**
+ * True for loopback, private, link-local, CGNAT, multicast, metadata and reserved addresses,
+ * including IPv4 hidden inside IPv6 (::ffff:7f00:1, ::127.0.0.1, 64:ff9b::a00:1).
+ */
+function isPrivateIp(ip: string): boolean {
+  if (net.isIPv4(ip)) return isPrivateIpv4(ip);
+  const g = ipv6Groups(ip);
+  if (!g) return true; // unparseable: refuse
+  const v4 = (hi: number, lo: number) => `${hi >> 8}.${hi & 0xff}.${lo >> 8}.${lo & 0xff}`;
+  const firstFiveZero = g.slice(0, 5).every((x) => x === 0);
+  if (firstFiveZero && (g[5] === 0xffff || g[5] === 0)) {
+    if (g[5] === 0 && g[6] === 0 && (g[7] === 0 || g[7] === 1)) return true; // :: and ::1
+    return isPrivateIpv4(v4(g[6], g[7])); // IPv4-mapped / IPv4-compatible
+  }
+  if (g[0] === 0x64 && g[1] === 0xff9b && g.slice(2, 6).every((x) => x === 0)) return isPrivateIpv4(v4(g[6], g[7])); // NAT64
+  if ((g[0] & 0xfe00) === 0xfc00) return true; // fc00::/7 unique local
+  if ((g[0] & 0xffc0) === 0xfe80) return true; // fe80::/10 link-local
+  if ((g[0] & 0xff00) === 0xff00) return true; // multicast
+  return false;
 }
 
 async function assertPublicUrl(raw: string): Promise<URL> {
@@ -83,51 +120,94 @@ async function assertPublicUrl(raw: string): Promise<URL> {
 
 export class CloneError extends Error {}
 
+/**
+ * DNS lookup used for the actual connection. Checking the name once and then letting fetch resolve
+ * it again would let a hostile DNS server answer "public" for the check and "127.0.0.1" for the
+ * download, so every address is checked here, at connect time.
+ */
+const guardedLookup = ((hostname: string, options: dnsCb.LookupOptions, callback: (...args: unknown[]) => void) => {
+  dnsCb.lookup(hostname, options, (err, address, family) => {
+    if (err) return callback(err, address, family);
+    const list = Array.isArray(address) ? address : [{ address, family }];
+    if (list.some((a) => isPrivateIp(String((a as { address: string }).address)))) {
+      return callback(Object.assign(new Error('blocked private address'), { code: 'EVSPRIVATE' }), address, family);
+    }
+    callback(null, address, family);
+  });
+}) as unknown as net.LookupFunction;
+
+interface RawResponse {
+  status: number;
+  location?: string;
+  type: string;
+  length: number;
+  body: http.IncomingMessage;
+}
+
+function request(u: URL, accept: string, signal: AbortSignal): Promise<RawResponse> {
+  return new Promise((resolve, reject) => {
+    const mod = u.protocol === 'https:' ? https : http;
+    const req = mod.request(
+      u,
+      { method: 'GET', headers: { 'User-Agent': UA, Accept: accept, 'Accept-Encoding': 'identity' }, lookup: guardedLookup, signal },
+      (res) =>
+        resolve({
+          status: res.statusCode ?? 0,
+          location: typeof res.headers.location === 'string' ? res.headers.location : undefined,
+          type: String(res.headers['content-type'] || ''),
+          length: Number(res.headers['content-length'] || 0),
+          body: res,
+        }),
+    );
+    req.on('error', reject);
+    req.end();
+  });
+}
+
 async function fetchText(raw: string, limit: number, accept: string): Promise<{ text: string; url: string; type: string }> {
   let current = raw;
   for (let hop = 0; hop < 6; hop++) {
     const u = await assertPublicUrl(current);
     const ctrl = new AbortController();
     const t = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
-    let res: Response;
     try {
-      res = await fetch(u, { redirect: 'manual', signal: ctrl.signal, headers: { 'User-Agent': UA, Accept: accept } });
-    } catch (e) {
-      clearTimeout(t);
-      throw new CloneError(ctrl.signal.aborted ? 'The site took too long to respond' : `Could not reach ${u.hostname}`);
-    }
-    if (res.status >= 300 && res.status < 400 && res.headers.get('location')) {
-      clearTimeout(t);
-      current = new URL(res.headers.get('location')!, u).toString();
-      continue;
-    }
-    if (!res.ok) {
-      clearTimeout(t);
-      throw new CloneError(`${u.hostname} answered ${res.status}${res.status === 403 ? ' (it blocks automated copies)' : ''}`);
-    }
-    const len = Number(res.headers.get('content-length') || 0);
-    if (len > limit) {
-      clearTimeout(t);
-      throw new CloneError('That page is too large to copy');
-    }
-    const reader = res.body?.getReader();
-    const chunks: Uint8Array[] = [];
-    let size = 0;
-    if (reader) {
-      for (;;) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        size += value.byteLength;
+      let res: RawResponse;
+      try {
+        res = await request(u, accept, ctrl.signal);
+      } catch (e) {
+        if ((e as { code?: string }).code === 'EVSPRIVATE') throw new CloneError('That link points to a private or local network address');
+        throw new CloneError(ctrl.signal.aborted ? 'The site took too long to respond' : `Could not reach ${u.hostname}`);
+      }
+      if (res.status >= 300 && res.status < 400 && res.location) {
+        res.body.resume();
+        current = new URL(res.location, u).toString();
+        continue;
+      }
+      if (res.status < 200 || res.status >= 300) {
+        res.body.resume();
+        throw new CloneError(`${u.hostname} answered ${res.status}${res.status === 403 ? ' (it blocks automated copies)' : ''}`);
+      }
+      if (res.length > limit) {
+        res.body.destroy();
+        throw new CloneError('That page is too large to copy');
+      }
+      const chunks: Buffer[] = [];
+      let size = 0;
+      for await (const chunk of res.body as AsyncIterable<Buffer>) {
+        size += chunk.byteLength;
         if (size > limit) {
-          await reader.cancel();
-          clearTimeout(t);
+          res.body.destroy();
           throw new CloneError('That page is too large to copy');
         }
-        chunks.push(value);
+        chunks.push(chunk);
       }
+      return { text: Buffer.concat(chunks).toString('utf8'), url: u.toString(), type: res.type };
+    } catch (e) {
+      if (e instanceof CloneError) throw e;
+      throw new CloneError(ctrl.signal.aborted ? 'The site took too long to respond' : `Could not reach ${u.hostname}`);
+    } finally {
+      clearTimeout(t);
     }
-    clearTimeout(t);
-    return { text: Buffer.concat(chunks).toString('utf8'), url: u.toString(), type: res.headers.get('content-type') || '' };
   }
   throw new CloneError('Too many redirects');
 }
@@ -137,7 +217,8 @@ async function fetchText(raw: string, limit: number, accept: string): Promise<{ 
 /* ------------------------------------------------------------------ */
 const absolutize = (ref: string, base: string): string => {
   const r = ref.trim();
-  if (!r || /^(data:|blob:|#|mailto:|tel:|javascript:)/i.test(r)) return r;
+  if (!r || /^(data:|blob:|#|mailto:|tel:)/i.test(r)) return r;
+  if (/^(javascript|vbscript):/i.test(r)) return '#';
   try {
     return new URL(r, base).toString();
   } catch {
@@ -274,9 +355,49 @@ export function extractTokens(css: string, html: string): { tokens: CloneTokens;
   return { tokens: { palette, fonts, radius, cssVars: vars }, brand };
 }
 
+const ACTIVE_ELEMENTS = 'script|iframe|frame|frameset|object|embed|applet|portal';
+const URL_ATTRS = 'href|src|action|formaction|xlink:href|poster|data|background|ping|codebase';
+
+/** Decodes the entity and whitespace tricks browsers undo before reading a URL (jav&#x61;script:). */
+function urlScheme(value: string): string {
+  return value
+    .replace(/&#x([0-9a-f]+);?/gi, (_m, h) => String.fromCodePoint(parseInt(h, 16)))
+    .replace(/&#(\d+);?/g, (_m, d) => String.fromCodePoint(Number(d)))
+    .replace(/&(tab|newline);/gi, '')
+    .replace(/&colon;/gi, ':')
+    .replace(/[\u0000-\u0020\u007f]+/g, '')
+    .toLowerCase();
+}
+
+/**
+ * Removes everything in a copied page that could run code when the copy is opened in the studio:
+ * script-like elements (including loose end tags such as </script >), every on* handler (quoted
+ * or not), srcdoc, and javascript:/vbscript:/data:text/html URLs. It repeats until the page stops
+ * changing, so pieces that join into a new tag after one pass (<scr<script></script>ipt>) are
+ * caught too.
+ */
+export function stripActiveContent(input: string): string {
+  let html = input;
+  for (let pass = 0; pass < 20; pass++) {
+    const before = html;
+    html = html
+      .replace(new RegExp(`<(${ACTIVE_ELEMENTS})\\b[\\s\\S]*?<\\/\\1\\b[^>]*>`, 'gi'), '')
+      .replace(new RegExp(`<\\/?(${ACTIVE_ELEMENTS})\\b[^>]*>?`, 'gi'), '')
+      .replace(/([\s"'/])on[a-z0-9_:-]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '$1')
+      .replace(/([\s"'/])srcdoc\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '$1')
+      .replace(new RegExp(`([\\s"'/])(${URL_ATTRS})\\s*=\\s*("[^"]*"|'[^']*'|[^\\s>]+)`, 'gi'), (m, lead, name, raw) => {
+        const value = /^["']/.test(raw) ? raw.slice(1, -1) : raw;
+        return /^(javascript|vbscript|livescript|data:text\/html|data:image\/svg)/.test(urlScheme(value)) ? `${lead}${name}="#"` : m;
+      });
+    if (html === before) return html;
+  }
+  // Still changing after 20 passes: something is fighting the cleanup, so drop every tag that could run.
+  return html.replace(/<[^>]*(script|on[a-z]+\s*=|javascript:)[^>]*>/gi, '');
+}
+
 function outlineOf(html: string): string[] {
   const out: string[] = [];
-  const body = html.replace(/<script[\s\S]*?<\/script>/gi, '').replace(/<style[\s\S]*?<\/style>/gi, '');
+  const body = stripActiveContent(html).replace(/<style\b[\s\S]*?<\/style\b[^>]*>/gi, '');
   for (const m of body.matchAll(/<(header|nav|main|section|article|aside|footer|h1|h2|h3)\b[^>]*>([\s\S]{0,400}?)<\/\1>|<(header|nav|section|footer)\b/gi)) {
     const tag = (m[1] || m[3]).toLowerCase();
     if (/^h[1-3]$/.test(tag)) {
@@ -334,13 +455,12 @@ export async function cloneSite(rawUrl: string, rootDir: string): Promise<CloneR
   // Remove scripts and things that would break or phone home from a static copy
   const scriptsRemoved = (html.match(/<script\b/gi) || []).length;
   html = html
-    .replace(/<script\b[\s\S]*?<\/script>/gi, '')
-    .replace(/<noscript\b[^>]*>([\s\S]*?)<\/noscript>/gi, '$1')
+    .replace(/<noscript\b[^>]*>([\s\S]*?)<\/noscript\s*>/gi, '$1')
     .replace(/<base\b[^>]*>/gi, '')
     .replace(/<meta\b[^>]*http-equiv\s*=\s*["']?(content-security-policy|refresh)["']?[^>]*>/gi, '')
-    .replace(/<link\b[^>]*rel\s*=\s*["']?(preload|modulepreload|prefetch|dns-prefetch|preconnect|manifest)["']?[^>]*>/gi, '')
-    .replace(/\s(integrity|nonce)\s*=\s*("[^"]*"|'[^']*')/gi, '')
-    .replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*')/gi, '');
+    .replace(/<link\b[^>]*rel\s*=\s*["']?(preload|modulepreload|prefetch|dns-prefetch|preconnect|manifest|import)["']?[^>]*>/gi, '')
+    .replace(/\s(integrity|nonce)\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '');
+  html = stripActiveContent(html);
 
   // Absolute asset URLs
   let images = 0;
@@ -408,4 +528,4 @@ export async function cloneSite(rawUrl: string, rootDir: string): Promise<CloneR
   };
 }
 
-export const __test = { isPrivateIp, assertPublicUrl, rewriteCssUrls };
+export const __test = { isPrivateIp, assertPublicUrl, rewriteCssUrls, stripActiveContent };

@@ -579,6 +579,17 @@ export function syncTimelineToProject(rootDir: string, timeline: TimelineProject
   };
 }
 
+/** Single-quotes a value for a POSIX shell, so file names with quotes, $ or backticks stay literal. */
+function shellQuote(value: string | undefined): string {
+  return "'" + String(value ?? '').replace(/'/g, "'\\''") + "'";
+}
+
+/** A finite number, or the fallback: timeline files are user-editable JSON, so nothing is trusted to be numeric. */
+function num(value: unknown, fallback = 0): number {
+  const n = Number(value);
+  return Number.isFinite(n) ? n : fallback;
+}
+
 export function generateFfmpegExportScript(timeline: TimelineProject): string {
   const visualClips = timeline.clips
     .filter((c) => (c.kind === 'video' || c.kind === 'image') && c.src)
@@ -593,9 +604,12 @@ export function generateFfmpegExportScript(timeline: TimelineProject): string {
   const inputs: string[] = [];
   const filters: string[] = [];
   let idx = 0;
+  const width = Math.round(num(timeline.width, 1920));
+  const height = Math.round(num(timeline.height, 1080));
+  const fps = num(timeline.fps, 30);
 
   filters.push(
-    `color=c=black:s=${timeline.width}x${timeline.height}:r=${timeline.fps}:d=${timeline.duration.toFixed(3)}[base0]`,
+    `color=c=black:s=${width}x${height}:r=${fps}:d=${num(timeline.duration).toFixed(3)}[base0]`,
   );
 
   let prevV = 'base0';
@@ -604,10 +618,10 @@ export function generateFfmpegExportScript(timeline: TimelineProject): string {
     if (track && !track.visible) continue;
     const i = idx++;
     if (clip.kind === 'image') {
-      inputs.push(`-loop 1 -t ${clip.duration.toFixed(3)} -i "${clip.src}"`);
+      inputs.push(`-loop 1 -t ${clip.duration.toFixed(3)} -i ${shellQuote(clip.src)}`);
     } else {
       inputs.push(
-        `-ss ${clip.mediaStart.toFixed(3)} -t ${(clip.duration * clip.rate).toFixed(3)} -i "${clip.src}"`,
+        `-ss ${clip.mediaStart.toFixed(3)} -t ${(clip.duration * clip.rate).toFixed(3)} -i ${shellQuote(clip.src)}`,
       );
     }
     const ptsExpr =
@@ -617,7 +631,7 @@ export function generateFfmpegExportScript(timeline: TimelineProject): string {
     const scaled = `v${i}`;
     const out = `ov${i}`;
     filters.push(
-      `[${i}:v]scale=${Math.round(timeline.width * clip.scale)}:-2,format=rgba,colorchannelmixer=aa=${clip.opacity.toFixed(2)},${ptsExpr}[${scaled}]`,
+      `[${i}:v]scale=${Math.round(width * num(clip.scale, 1))}:-2,format=rgba,colorchannelmixer=aa=${clip.opacity.toFixed(2)},${ptsExpr}[${scaled}]`,
     );
     filters.push(
       `[${prevV}][${scaled}]overlay=x=(W-w)/2+${Math.round(clip.offsetX)}:y=(H-h)/2+${Math.round(clip.offsetY)}:enable='between(t,${clip.start.toFixed(3)},${(clip.start + clip.duration).toFixed(3)})'[${out}]`,
@@ -632,7 +646,7 @@ export function generateFfmpegExportScript(timeline: TimelineProject): string {
     if (anySolo && !track?.solo) continue;
     const i = idx++;
     inputs.push(
-      `-ss ${clip.mediaStart.toFixed(3)} -t ${clip.duration.toFixed(3)} -i "${clip.src}"`,
+      `-ss ${clip.mediaStart.toFixed(3)} -t ${clip.duration.toFixed(3)} -i ${shellQuote(clip.src)}`,
     );
     const dbGain = track ? Math.pow(10, track.volumeDb / 20) : 1;
     const gain = Math.max(0, clip.volume * dbGain);
@@ -663,6 +677,6 @@ export function generateFfmpegExportScript(timeline: TimelineProject): string {
     `ffmpeg -y \\`,
     ...inputs.map((inp) => `  ${inp} \\`),
     `  -filter_complex "${filters.join('; ')}" \\`,
-    `  -map "[${prevV}]" ${audioMap}-c:v libx264 -pix_fmt yuv420p -r ${timeline.fps} "vibestudio-export.mp4"`,
+    `  -map "[${prevV}]" ${audioMap}-c:v libx264 -pix_fmt yuv420p -r ${fps} "vibestudio-export.mp4"`,
   ].join('\n');
 }

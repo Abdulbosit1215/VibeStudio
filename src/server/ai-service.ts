@@ -4,6 +4,13 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
+/** Drops trailing slashes in one linear pass (a trailing-slash regex is quadratic on long runs of slashes). */
+function trimTrailingSlashes(value: string): string {
+  let end = value.length;
+  while (end > 0 && value.charCodeAt(end - 1) === 47) end--;
+  return value.slice(0, end);
+}
+
 export type AiProviderId = 'omniroute' | 'pollinations' | 'ollama' | 'openrouter' | 'custom';
 export type AiPreferredProvider = 'auto' | AiProviderId;
 
@@ -220,7 +227,7 @@ function getSettingsFilePath(): string {
 }
 
 function normalizeUrl(raw: string | undefined, fallback: string): string {
-  const trimmed = (raw || '').trim().replace(/\/+$/, '');
+  const trimmed = trimTrailingSlashes((raw || '').trim());
   return trimmed || fallback;
 }
 
@@ -287,7 +294,7 @@ export function loadAiSettings(): AiSettings {
         typeof raw.openrouterModel === 'string' && raw.openrouterModel.trim()
           ? raw.openrouterModel.trim()
           : DEFAULT_AI_SETTINGS.openrouterModel,
-      customBaseUrl: typeof raw.customBaseUrl === 'string' ? raw.customBaseUrl.trim().replace(/\/+$/, '') : '',
+      customBaseUrl: typeof raw.customBaseUrl === 'string' ? trimTrailingSlashes(raw.customBaseUrl.trim()) : '',
       customModel: typeof raw.customModel === 'string' ? raw.customModel.trim() : '',
     };
   } catch {
@@ -326,7 +333,7 @@ export function saveAiSettings(
     next.openrouterModel = patch.openrouterModel.trim();
   }
   if (typeof patch.customBaseUrl === 'string') {
-    next.customBaseUrl = patch.customBaseUrl.trim().replace(/\/+$/, '');
+    next.customBaseUrl = trimTrailingSlashes(patch.customBaseUrl.trim());
   }
   if (typeof patch.customModel === 'string') {
     next.customModel = patch.customModel.trim();
@@ -1173,7 +1180,7 @@ export async function runAiChat(req: AiChatRequest): Promise<AiChatResponse> {
       if (!settings.customBaseUrl) {
         throw new Error('Custom endpoint URL is not configured');
       }
-      const base = settings.customBaseUrl.replace(/\/+$/, '');
+      const base = trimTrailingSlashes(settings.customBaseUrl);
       const endpoint = base.endsWith('/chat/completions')
         ? base
         : base.endsWith('/v1')
@@ -1203,8 +1210,9 @@ export async function runAiChat(req: AiChatRequest): Promise<AiChatResponse> {
       actions,
     };
   } catch (primaryErr) {
-    // Graceful automatic fallback to Pollinations Free so users never hit a dead end
-    if (primaryProvider !== 'pollinations') {
+    // Fall back to Pollinations Free only in Auto. A provider the user picked by name (often a local
+    // model or their own endpoint) must never quietly hand the conversation to a public service.
+    if (desiredProvider === 'auto' && primaryProvider !== 'pollinations') {
       const reason =
         primaryErr instanceof Error ? primaryErr.message : String(primaryErr);
       const fallback = await callPollinationsText(
@@ -1451,7 +1459,12 @@ export async function generateFreeImage(
     }
   }
 
-  // Zero-key free open-source Pollinations fallback / primary
+  // OmniRoute was chosen by name: report its failure instead of sending the prompt to Pollinations.
+  if (!imageData && settings.provider === 'omniroute') {
+    throw new Error('OmniRoute could not generate the image. Check that the gateway is running, or switch the provider to Auto or Pollinations.');
+  }
+
+  // Zero-key free open-source Pollinations image generation
   if (!imageData) {
     imageData = await fetchPollinationsImage({
       fullPrompt,

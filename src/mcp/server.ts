@@ -6,6 +6,7 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { z } from 'zod';
 import { loadVisualEdits } from '../server/code-sync.js';
 import {
+  getCapturesDir,
   loadFeedbackPackets,
   readActiveSession,
   updateFeedbackStatus,
@@ -69,6 +70,24 @@ function packageVersion(): string {
     return JSON.parse(fs.readFileSync(pkgPath, 'utf8')).version ?? '0.0.0';
   } catch {
     return '0.0.0';
+  }
+}
+
+/**
+ * The screenshot path stored in a feedback packet, only if it is an image inside this project's
+ * captures folder. feedback.json is a plain file anyone can edit, so a path such as ~/.ssh/id_rsa
+ * must never be read and handed to the agent.
+ */
+function captureFile(rootDir: string, stored: string | undefined): string | null {
+  if (!stored || !/\.(png|jpe?g)$/i.test(stored)) return null;
+  try {
+    const dir = fs.realpathSync(getCapturesDir(rootDir));
+    const file = fs.realpathSync(path.resolve(dir, stored));
+    const rel = path.relative(dir, file);
+    if (!rel || rel.startsWith('..') || path.isAbsolute(rel)) return null;
+    return fs.statSync(file).isFile() ? file : null;
+  } catch {
+    return null;
   }
 }
 
@@ -275,10 +294,11 @@ export async function runMcpServer(defaultProjectDir?: string): Promise<void> {
         { type: 'text', text: `\n--- RAW STRUCTURED PACKET ---\n${JSON.stringify(packet, null, 2)}` },
       ];
 
-      if (packet.screenshotPath && fs.existsSync(packet.screenshotPath)) {
-        const ext = path.extname(packet.screenshotPath).toLowerCase();
+      const shot = captureFile(rootDir, packet.screenshotPath);
+      if (shot) {
+        const ext = path.extname(shot).toLowerCase();
         const mimeType = ext === '.jpg' || ext === '.jpeg' ? 'image/jpeg' : 'image/png';
-        const data = fs.readFileSync(packet.screenshotPath).toString('base64');
+        const data = fs.readFileSync(shot).toString('base64');
         content.push({ type: 'image', data, mimeType });
       }
 

@@ -519,6 +519,9 @@ export function getBridgeScript(): string {
   window.addEventListener('resize', refreshBoxes);
 
   window.addEventListener('message', (event) => {
+    // Commands come only from the studio window that embeds this page, never from the page's own
+    // scripts, ads or nested frames.
+    if (event.source !== window.parent || window.parent === window) return;
     const msg = event.data;
     if (!msg || msg.target !== 'vibestudio-bridge') return;
 

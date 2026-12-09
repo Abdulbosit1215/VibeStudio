@@ -6,6 +6,31 @@ function camelToKebab(prop: string): string {
   return prop.replace(/[A-Z]/g, (m) => `-${m.toLowerCase()}`);
 }
 
+/** A CSS property name: letters and dashes, or a custom property. */
+const SAFE_PROP = /^(--[A-Za-z0-9_-]+|-?[A-Za-z][A-Za-z-]*)$/;
+
+/**
+ * True when a declaration value can sit inside one CSS rule without ending it, opening a new rule,
+ * hiding the rest in a comment, or pulling in remote code.
+ */
+function isSafeCssValue(text: string): boolean {
+  return !/[{}<>;\\]|\/\*|\*\//.test(text) && !/@import|expression\s*\(|javascript:/i.test(text);
+}
+
+/** Same for a selector, which may use the > combinator and backslash escapes (.md\:flex). */
+function isSafeCssSelector(text: string): boolean {
+  return text.length > 0 && !/[{}<;]|\/\*|\*\//.test(text) && !/@import|javascript:/i.test(text);
+}
+
+/**
+ * Text for markup and JSX/Vue/Svelte source: entities for the characters that would start a tag,
+ * an entity or a template expression ({...} in JSX and Svelte, {{...}} in Vue). All four frameworks
+ * decode these entities back to the same text on screen.
+ */
+function escapeMarkupText(text: string): string {
+  return text.replace(/[&<>{}]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '{': '&#123;', '}': '&#125;' })[c]!);
+}
+
 function escapeRegExp(str: string): string {
   return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
@@ -111,6 +136,10 @@ export function syncVisualEditsToCode(rootDir: string, edits: VisualEdit[]): Syn
     const cssFiles = findProjectFiles(resolved, ['.css', '.html']);
     for (const edit of cssVarEdits) {
       const varName = edit.property!;
+      if (!SAFE_PROP.test(varName) || !isSafeCssValue(edit.after)) {
+        warnings.push(`Skipped ${varName}: the value contains characters that could break the stylesheet.`);
+        continue;
+      }
       let patched = false;
       const re = new RegExp(`(${escapeRegExp(varName)}\\s*:\\s*)([^;{}]+)(;)`);
       for (const file of cssFiles) {
@@ -118,7 +147,7 @@ export function syncVisualEditsToCode(rootDir: string, edits: VisualEdit[]): Syn
         const content = fs.readFileSync(file, 'utf8');
         if (re.test(content)) {
           backupFile(resolved, file, backupDir);
-          const next = content.replace(re, `$1${edit.after}$3`);
+          const next = content.replace(re, (_m, lead: string, _old: string, end: string) => `${lead}${edit.after}${end}`);
           fs.writeFileSync(file, next, 'utf8');
           filesModified.add(path.relative(resolved, file));
           edit.synced = true;
@@ -143,6 +172,10 @@ export function syncVisualEditsToCode(rootDir: string, edits: VisualEdit[]): Syn
     const bySelector = new Map<string, Array<{ prop: string; val: string }>>();
     for (const edit of styleEdits) {
       const prop = edit.property!.startsWith('--') ? edit.property! : camelToKebab(edit.property!);
+      if (!SAFE_PROP.test(prop) || !isSafeCssValue(edit.after) || !isSafeCssSelector(edit.selector)) {
+        warnings.push(`Skipped ${edit.selector.slice(0, 40)} ${prop.slice(0, 40)}: it contains characters that could break the stylesheet.`);
+        continue;
+      }
       const list = bySelector.get(edit.selector) || [];
       list.push({ prop, val: edit.after });
       bySelector.set(edit.selector, list);
@@ -221,7 +254,8 @@ export function syncVisualEditsToCode(rootDir: string, edits: VisualEdit[]): Syn
         const targetFile = hits[0].file;
         backupFile(resolved, targetFile, backupDir);
         const content = fs.readFileSync(targetFile, 'utf8');
-        const updated = content.replace(pattern, `$1${after}$2`);
+        const safeAfter = escapeMarkupText(after);
+        const updated = content.replace(pattern, (_m, lead: string, end: string) => `${lead}${safeAfter}${end}`);
         fs.writeFileSync(targetFile, updated, 'utf8');
         filesModified.add(path.relative(resolved, targetFile));
         edit.synced = true;

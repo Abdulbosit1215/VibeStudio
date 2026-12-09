@@ -78,6 +78,13 @@ import {
   startOmniRouteGateway,
 } from './ai-service.js';
 
+/** Drops trailing slashes in one linear pass (a trailing-slash regex is quadratic on long runs of slashes). */
+function trimTrailingSlashes(value: string): string {
+  let end = value.length;
+  while (end > 0 && value.charCodeAt(end - 1) === 47) end--;
+  return value.slice(0, end);
+}
+
 const LOOPBACK_HOSTNAMES = new Set(['127.0.0.1', 'localhost', '[::1]', '::1']);
 const VITE_DEV_UI_PORT = '5179';
 
@@ -91,6 +98,26 @@ function isLoopbackHost(hostHeader: string | undefined): boolean {
   if (!hostHeader) return true; // HTTP/1.0 clients (curl, MCP fetch) on the loopback socket
   const name = hostnameOf(hostHeader.toLowerCase());
   return LOOPBACK_HOSTNAMES.has(name) || name.endsWith('.localhost');
+}
+
+/**
+ * A dev server URL the /proxy route may forward to: http(s) on this machine, on a port other than
+ * the studio's own. Anything else (a LAN device, cloud metadata at 169.254.169.254, a public site,
+ * the studio itself) is refused, so the proxy cannot be turned into a door to other hosts.
+ */
+function safeDevUrl(raw: string, studioPort: number): string | null {
+  let u: URL;
+  try {
+    u = new URL(raw);
+  } catch {
+    return null;
+  }
+  if (u.protocol !== 'http:' && u.protocol !== 'https:') return null;
+  if (u.username || u.password) return null;
+  if (!isLoopbackHost(u.hostname)) return null;
+  const portNum = Number(u.port || (u.protocol === 'https:' ? 443 : 80));
+  if (portNum === studioPort) return null;
+  return trimTrailingSlashes(`${u.protocol}//${u.host}${u.pathname}`);
 }
 
 /** Same-origin requests, requests with no Origin (CLI, MCP, curl), and the Vite dev UI are allowed. */
@@ -210,7 +237,7 @@ function listNearbyProjects(currentRoot: string): Array<{ name: string; path: st
 
 export async function startStudioServer(options: StudioServerOptions): Promise<StudioServerHandle> {
   let activeRootDir = path.resolve(options.rootDir);
-  let activeDevUrl = options.devUrl?.replace(/\/+$/, '');
+  let activeDevUrl = options.devUrl ? trimTrailingSlashes(options.devUrl) : undefined;
   const port = options.port;
   const studioUrl = `http://127.0.0.1:${port}`;
 
@@ -313,17 +340,33 @@ export async function startStudioServer(options: StudioServerOptions): Promise<S
 
   app.post('/api/project/switch', (req, res) => {
     const { rootDir, devUrl } = req.body || {};
+    // Check both inputs before changing anything, so a refused request leaves the session as it was.
+    let nextRoot = activeRootDir;
     if (typeof rootDir === 'string' && rootDir.trim()) {
       const candidate = path.resolve(rootDir.trim());
       if (!fs.existsSync(candidate) || !fs.statSync(candidate).isDirectory()) {
         res.status(400).json({ error: `Directory does not exist: ${candidate}` });
         return;
       }
-      activeRootDir = candidate;
+      nextRoot = candidate;
     }
+    let nextDevUrl = activeDevUrl;
     if (devUrl !== undefined) {
-      activeDevUrl = typeof devUrl === 'string' && devUrl.trim() ? devUrl.trim().replace(/\/+$/, '') : undefined;
+      if (typeof devUrl === 'string' && devUrl.trim()) {
+        const checked = safeDevUrl(devUrl.trim(), port);
+        if (!checked) {
+          res.status(400).json({
+            error: 'The dev server must run on this computer (localhost or 127.0.0.1) and on a different port than VibeStudio.',
+          });
+          return;
+        }
+        nextDevUrl = checked;
+      } else {
+        nextDevUrl = undefined;
+      }
     }
+    activeRootDir = nextRoot;
+    activeDevUrl = nextDevUrl;
     syncSessionFile();
     const project = detectProject(activeRootDir, studioUrl, activeDevUrl);
     broadcast({ type: 'project:changed', payload: project });
@@ -859,7 +902,8 @@ export async function startStudioServer(options: StudioServerOptions): Promise<S
     }
     const fullPath = resolveProjectFile(activeRootDir, rel);
     if (!fullPath) {
-      res.status(404).send(`File not found in project: ${rel}`);
+      // Plain text: the path comes from the URL, so it must never be read as HTML.
+      res.status(404).type('text/plain').set('X-Content-Type-Options', 'nosniff').send(`File not found in project: ${rel}`);
       return;
     }
     if (fullPath.toLowerCase().endsWith('.html')) {
@@ -924,7 +968,12 @@ export async function startStudioServer(options: StudioServerOptions): Promise<S
       }
       res.send(Buffer.from(await upstream.arrayBuffer()));
     } catch (err) {
-      if (!res.headersSent) res.status(502).send(`VibeStudio could not reach ${activeDevUrl}: ${redactSecrets(String(err))}`);
+      if (!res.headersSent)
+        res
+          .status(502)
+          .type('text/plain')
+          .set('X-Content-Type-Options', 'nosniff')
+          .send(`VibeStudio could not reach ${activeDevUrl}: ${redactSecrets(String(err))}`);
     }
   };
   app.use('/proxy', (req, res) => forwardToDevServer(req, res, req.url));

@@ -8,8 +8,22 @@ All notable changes to VibeStudio. Versions follow [Semantic Versioning](https:/
 - A `Dockerfile` that runs the MCP server, so directories such as Glama can start it and list its tools.
 - `scripts/mcp-smoke.mjs`: starts the server, lists its tools and checks the name, version and tool count. It runs in `npm test`, and CI runs it inside the Docker image.
 
+### Changed
+- The dev server you preview must run on this computer (`localhost` or `127.0.0.1`), on a different port than VibeStudio.
+- If a provider you picked by name fails, chat and image generation show the error instead of switching to Pollinations Free. Auto still falls back.
+
 ### Fixed
 - The MCP server reported version `0.1.0`; it now reports the package version.
+
+### Security
+- Site copy: every address is checked when the connection is made (including IPv4 hidden in IPv6), so a page or redirect cannot reach your local network. Scripts, event handlers, `srcdoc` and `javascript:` links are removed from the copy.
+- The 404 and 502 pages are plain text, so a crafted URL cannot run as HTML.
+- The FFmpeg export command quotes file names and checks that sizes and frame rates are numbers, so a file name cannot run shell commands.
+- `vibestudio_get_feedback_detail` only reads screenshots inside `.vibestudio/captures`.
+- The studio and the previewed page only accept messages from each other.
+- Code sync inserts values literally, skips CSS that could break a stylesheet, and escapes text written into HTML, JSX, Vue and Svelte.
+- The folder picker passes the start folder in an environment variable, not inside the PowerShell script.
+- Trailing slashes are trimmed in linear time (no slow-regex ReDoS on long URLs).
 
 ## 0.5.2 (2026-12-09)
 

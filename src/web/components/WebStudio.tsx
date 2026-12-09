@@ -347,6 +347,8 @@ export const WebStudio: React.FC<WebStudioProps> = ({
 
   useEffect(() => {
     const handler = (event: MessageEvent) => {
+      // Only the previewed page's own window may talk to the studio; any other frame is ignored.
+      if (!iframeRef.current || event.source !== iframeRef.current.contentWindow) return;
       const msg = event.data;
       if (!msg || msg.source !== 'vibestudio-bridge') return;
 
