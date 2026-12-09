@@ -1,0 +1,18 @@
+# Keep the build context small and free of local data and secrets.
+node_modules
+dist
+.git
+.github
+.githooks
+.vibestudio
+vibestudio-clones
+*.log
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+vault.json
+.vault-key
+Dockerfile
+.dockerignore

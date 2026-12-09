@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
@@ -61,12 +62,22 @@ async function notifyStudioServer(
 // Behaviour hints for clients (MCP tool annotations). Hints only, not a security boundary.
 const READ_ONLY = { readOnlyHint: true, openWorldHint: false } as const;
 
+/** The package version, read from package.json (two levels up from both src/mcp and dist/mcp). */
+function packageVersion(): string {
+  try {
+    const pkgPath = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'package.json');
+    return JSON.parse(fs.readFileSync(pkgPath, 'utf8')).version ?? '0.0.0';
+  } catch {
+    return '0.0.0';
+  }
+}
+
 export async function runMcpServer(defaultProjectDir?: string): Promise<void> {
   let embeddedStudioUrl: string | undefined;
 
   const server = new McpServer({
     name: 'vibestudio',
-    version: '0.1.0',
+    version: packageVersion(),
   });
 
   server.registerTool(

@@ -39,7 +39,7 @@
     "build:server": "tsc -p tsconfig.json && node -e \"require('fs').cpSync('src/server/data','dist/server/data',{recursive:true})\"",
     "build": "npm run build:server && npm run build:web && npm run build:app",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.web.json --noEmit",
-    "test": "npm run build && node tests/e2e.mjs && node tests/store-secrets.mjs",
+    "test": "npm run build && node tests/e2e.mjs && node tests/store-secrets.mjs && node scripts/mcp-smoke.mjs",
     "test:e2e": "node tests/e2e.mjs && node tests/store-secrets.mjs",
     "secrets:check": "node scripts/check-secrets.mjs",
     "prepare": "git config core.hooksPath .githooks || true"

@@ -38,3 +38,19 @@ jobs:
         run: npm test
       - name: Check for secrets
         run: npm run secrets:check
+
+  docker:
+    name: Docker image
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build the image
+        run: docker build -t vibestudio-mcp .
+      - name: Start the MCP server in the image and list its tools
+        run: node scripts/mcp-smoke.mjs docker run -i --rm vibestudio-mcp

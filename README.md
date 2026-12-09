@@ -228,6 +228,8 @@ npm run secrets:check  # scan tracked files for keys and tokens
 
 Set `VIBESTUDIO_HOME` to test against a scratch data folder.
 
+The `Dockerfile` runs only the MCP server, for directories that start it to list its tools: `docker build -t vibestudio-mcp .` then `docker run -i --rm vibestudio-mcp`. For normal use, install from npm, since the studio needs your project folders and a browser.
+
 <details>
 <summary>Key files</summary>
 

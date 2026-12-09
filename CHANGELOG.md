@@ -2,12 +2,22 @@
 
 All notable changes to VibeStudio. Versions follow [Semantic Versioning](https://semver.org); each one is also on the [Releases](https://github.com/Abdulbosit1215/VibeStudio/releases) page.
 
-## 0.5.2 (unreleased)
+## Unreleased
+
+### Added
+- A `Dockerfile` that runs the MCP server, so directories such as Glama can start it and list its tools.
+- `scripts/mcp-smoke.mjs`: starts the server, lists its tools and checks the name, version and tool count. It runs in `npm test`, and CI runs it inside the Docker image.
+
+### Fixed
+- The MCP server reported version `0.1.0`; it now reports the package version.
+
+## 0.5.2 (2026-12-09)
 
 ### Added
 - `server.json` for the [Official MCP Registry](https://registry.modelcontextprotocol.io), and `mcpName` in `package.json` so the registry can verify the npm package.
 - Each GitHub release now also publishes the server to the MCP Registry.
 - `glama.json` naming the maintainer for the Glama directory.
+- A Glama score badge in the README.
 - npm keywords and a Node.js 18+ `engines` field.
 - Manual MCP config for Claude Code, Codex, Cursor and VS Code in the README.
 - This changelog.
