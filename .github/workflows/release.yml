@@ -135,9 +135,16 @@ jobs:
           VERSION="$(jq -r .version server.json)"
           PKG="$(jq -r '.packages[] | select(.registryType == "npm") | .identifier' server.json)"
           # The registry reads mcpName from the npm package, so that version must be on npm first.
-          MCPNAME="$(npm view "$PKG@$VERSION" mcpName --registry https://registry.npmjs.org 2>/dev/null || true)"
+          # A version published a moment ago can take a few minutes to show up, so keep asking.
+          MCPNAME=""
+          for attempt in $(seq 1 20); do
+            MCPNAME="$(npm view "$PKG@$VERSION" mcpName --registry https://registry.npmjs.org --prefer-online 2>/dev/null || true)"
+            [ "$MCPNAME" = "$NAME" ] && break
+            echo "Waiting for $PKG@$VERSION to appear on npm (try $attempt of 20)..."
+            sleep 15
+          done
           if [ "$MCPNAME" != "$NAME" ]; then
-            echo "$PKG@$VERSION is not on npm with mcpName $NAME yet, so the MCP Registry is skipped."
+            echo "$PKG@$VERSION is not on npm with mcpName $NAME after 5 minutes, so the MCP Registry is skipped."
             echo "publish=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
