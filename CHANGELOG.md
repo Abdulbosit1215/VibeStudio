@@ -2,7 +2,7 @@
 
 All notable changes to VibeStudio. Versions follow [Semantic Versioning](https://semver.org); each one is also on the [Releases](https://github.com/Abdulbosit1215/VibeStudio/releases) page.
 
-## Unreleased
+## 0.5.3 (2026-12-09)
 
 ### Added
 - A `Dockerfile` that runs the MCP server, so directories such as Glama can start it and list its tools.
