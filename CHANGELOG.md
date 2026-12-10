@@ -2,6 +2,11 @@
 
 All notable changes to VibeStudio. Versions follow [Semantic Versioning](https://semver.org); each one is also on the [Releases](https://github.com/Abdulbosit1215/VibeStudio/releases) page.
 
+## Unreleased
+
+### Added
+- A "Listed on mcpservers.org" badge in the README.
+
 ## 0.5.3 (2026-12-09)
 
 ### Added
