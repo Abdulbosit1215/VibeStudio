@@ -17,6 +17,11 @@
 > VibeStudio does not replace your coding agent. It opens your project next to it, lets you inspect, edit and mark up what you see, and hands that to the agent over MCP as exact selectors, computed styles, diffs and an annotated screenshot. Works with Antigravity, Claude Code, Codex, OpenCode, Cursor, Gemini CLI and VS Code.
 
 <p align="center">
+  <a href="https://github.com/Abdulbosit1215/VibeStudio/blob/main/.github/assets/vibestudio-demo.mp4"><img src=".github/assets/vibestudio-demo-poster.png" width="880" alt="Watch the 68-second VibeStudio demo: point at an element, pin feedback, your agent fixes the source over MCP, and the same flow for a video timeline."></a>
+  <br><sub>Watch the demo (1:08, with narration). Voiceover made with ElevenLabs.</sub>
+</p>
+
+<p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset=".github/assets/how-it-works-dark.svg">
     <img src=".github/assets/how-it-works-light.svg" width="880" alt="Open your project, point at an element, pin what's wrong, your agent fixes it over MCP, check the live preview, then resolve. If it is not right yet, pin again.">

@@ -6,6 +6,7 @@ All notable changes to VibeStudio. Versions follow [Semantic Versioning](https:/
 
 ### Added
 - A "Listed on mcpservers.org" badge in the README.
+- A 68-second narrated demo video, linked from the top of the README.
 
 ## 0.5.3 (2026-12-09)
 
