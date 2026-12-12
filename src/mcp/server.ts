@@ -189,7 +189,9 @@ export async function runMcpServer(defaultProjectDir?: string): Promise<void> {
           await fetch(`${url}/api/project/switch`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ rootDir: resolved, devUrl }),
+            // An omitted devUrl means plain static files, so send '' to clear any dev URL
+            // left over from the project this studio was showing before the switch.
+            body: JSON.stringify({ rootDir: resolved, devUrl: devUrl ?? '' }),
           });
           embeddedStudioUrl = url;
           return {

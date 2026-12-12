@@ -397,6 +397,15 @@ try {
   const devWss = new WebSocketServer({ server: devServer });
   devWss.on('connection', (sock) => sock.send('hmr-hello'));
   await new Promise((r) => devServer.listen(devPort, '127.0.0.1', r));
+  // A second, static project for the root-only switch regression below.
+  // Resolve once: MCP echoes the absolute path, and a relative TMPDIR would otherwise
+  // make the assertion below fail against the raw fixture path.
+  const staticRoot = path.resolve(fs.mkdtempSync(path.join(os.tmpdir(), 'vibestudio-static-b-')));
+  fs.writeFileSync(
+    path.join(staticRoot, 'index.html'),
+    '<!doctype html><html><body><h1 id="b">STATIC B</h1></body></html>',
+    'utf8',
+  );
   try {
     const sw = await fetch(`${base}/api/project/switch`, {
       method: 'POST',
@@ -425,9 +434,25 @@ try {
       ws.on('error', reject);
     });
     assert.equal(hmrMsg, 'hmr-hello', 'HMR websocket tunneled to dev server');
+
+    // Opening static B through MCP without devUrl must clear A's live dev URL.
+    // Regression: the switch used to omit devUrl, so the studio kept proxying A
+    // while its root and feedback queue said B.
+    const opened = await callTool(30, 'vibestudio_open', { projectDir: staticRoot, port });
+    assert.ok(textOf(opened).includes(`VibeStudio switched to ${staticRoot}`), 'MCP reports the switch to static B');
+    const afterSwitch = await (await fetch(`${base}/api/project`)).json();
+    assert.equal(afterSwitch.project.rootDir, staticRoot, 'Studio root moved to static B');
+    assert.equal(afterSwitch.project.devUrl, undefined, 'Omitting devUrl clears the previous live dev URL');
+    const staticPreview = await (await fetch(`${base}/preview/`)).text();
+    assert.ok(staticPreview.includes('STATIC B'), 'Preview serves static B');
+    assert.ok(!staticPreview.includes('src="/proxy/src/main.js"'), 'Preview no longer shows the live dev page');
+    const proxyAfter = await fetch(`${base}/proxy/`);
+    assert.equal(proxyAfter.status, 400, 'Proxy is disabled after switching to a static project');
+    assert.ok((await proxyAfter.text()).includes('No live dev URL configured'), 'Proxy no longer reaches A');
   } finally {
     devWss.close();
     devServer.close();
+    fs.rmSync(staticRoot, { recursive: true, force: true });
   }
 
   mcp.kill();
