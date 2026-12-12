@@ -516,7 +516,32 @@ export function getBridgeScript(): string {
   }, true);
 
   window.addEventListener('scroll', refreshBoxes, true);
-  window.addEventListener('resize', refreshBoxes);
+  window.addEventListener('resize', () => {
+    refreshBoxes();
+    scheduleStyleRefresh();
+  });
+
+  // A screen-size switch can change which media queries apply, so the selected element's
+  // computed styles (font size, width, padding...) must be read again, not only its box.
+  let styleRefreshTimer = null;
+  function selectionStyles() {
+    if (!selectedEl || !document.contains(selectedEl)) return null;
+    const info = serializeElement(selectedEl);
+    return {
+      selector: info.selector,
+      rect: info.rect,
+      computedStyles: info.computedStyles,
+      inlineStyles: info.inlineStyles,
+      cssSnippet: info.cssSnippet,
+    };
+  }
+  function scheduleStyleRefresh() {
+    clearTimeout(styleRefreshTimer);
+    styleRefreshTimer = setTimeout(() => {
+      const styles = selectionStyles();
+      if (styles) post('element:styles', styles);
+    }, 80);
+  }
 
   window.addEventListener('message', (event) => {
     // Commands come only from the studio window that embeds this page, never from the page's own
@@ -533,6 +558,9 @@ export function getBridgeScript(): string {
         post('element:hovered', null);
       }
       refreshBoxes();
+    } else if (msg.type === 'vs:refresh-selection') {
+      // Answered right away so a capture can pair the screenshot with styles read at the same moment.
+      post('element:styles', { ...(selectionStyles() || {}), requestId: msg.payload?.requestId });
     } else if (msg.type === 'vs:clear-selection') {
       selectedEl = null;
       refreshBoxes();

@@ -175,6 +175,19 @@ function parsePx(val: string | undefined, fallback = 16): number {
   return Number.isFinite(n) ? Math.round(n) : fallback;
 }
 
+/** The parts of a selection that change with the screen size. */
+interface SelectionStyles {
+  selector: string;
+  rect: SelectedElementInfo['rect'];
+  computedStyles: Record<string, string>;
+  inlineStyles: Record<string, string>;
+  cssSnippet: string;
+}
+
+function pickStyles(s: SelectionStyles): Pick<SelectedElementInfo, 'rect' | 'computedStyles' | 'inlineStyles' | 'cssSnippet'> {
+  return { rect: s.rect, computedStyles: s.computedStyles, inlineStyles: s.inlineStyles, cssSnippet: s.cssSnippet };
+}
+
 export const WebStudio: React.FC<WebStudioProps> = ({
   project,
   edits,
@@ -200,6 +213,8 @@ export const WebStudio: React.FC<WebStudioProps> = ({
   canRedo,
 }) => {
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
+  // Capture asks the page for the selection's current styles; replies are matched by request id.
+  const styleRequestsRef = useRef(new Map<string, (styles: SelectionStyles | null) => void>());
   const canvasWrapRef = useRef<HTMLDivElement | null>(null);
 
   // Full-screen first: drawers stay closed until user clicks an element or opens them!
@@ -407,6 +422,17 @@ export const WebStudio: React.FC<WebStudioProps> = ({
         setCustomizeTab('style');
       } else if (msg.type === 'element:rect') {
         setSelectedEl((prev) => (prev ? { ...prev, rect: msg.payload } : null));
+      } else if (msg.type === 'element:styles') {
+        const payload = (msg.payload || {}) as Partial<SelectionStyles> & { requestId?: string };
+        const styles = payload.selector && payload.computedStyles ? (payload as SelectionStyles) : null;
+        if (styles) {
+          setSelectedEl((prev) => (prev && prev.selector === styles.selector ? { ...prev, ...pickStyles(styles) } : prev));
+        }
+        if (payload.requestId) {
+          const resolve = styleRequestsRef.current.get(payload.requestId);
+          styleRequestsRef.current.delete(payload.requestId);
+          resolve?.(styles);
+        }
       } else if (msg.type === 'key:history') {
         if (msg.payload?.redo) onRedo?.();
         else onUndo?.();
@@ -591,8 +617,31 @@ export const WebStudio: React.FC<WebStudioProps> = ({
     }
   };
 
+  // Reads the selected element's styles again from the live page, so a note sent after a
+  // screen-size switch describes the same breakpoint as its screenshot (#6).
+  const refreshSelectionStyles = (): Promise<SelectionStyles | null> =>
+    new Promise((resolve) => {
+      const requestId = `st_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+      const timer = window.setTimeout(() => {
+        styleRequestsRef.current.delete(requestId);
+        resolve(null);
+      }, 800);
+      styleRequestsRef.current.set(requestId, (styles) => {
+        window.clearTimeout(timer);
+        resolve(styles);
+      });
+      sendToBridge('vs:refresh-selection', { requestId });
+    });
+
   const captureAndShowAgent = async () => {
     setCapturing(true);
+    let element = selectedEl;
+    if (element) {
+      const fresh = await refreshSelectionStyles();
+      if (fresh && fresh.selector === element.selector) {
+        element = { ...element, ...pickStyles(fresh) };
+      }
+    }
     let screenshotDataUrl: string | undefined;
     let beforeDataUrl: string | undefined;
     const captureW = presetId === 'full' ? Math.round(containerSize.width) : activePreset.width;
@@ -613,8 +662,8 @@ export const WebStudio: React.FC<WebStudioProps> = ({
 
     onOpenShowAgent({
       workspace: 'web',
-      title: selectedEl
-        ? `Update ${selectedEl.friendlyName}`
+      title: element
+        ? `Update ${element.friendlyName}`
         : 'Visual change on website',
       targetUrl: project.devUrl || project.entryHtml || 'index.html',
       viewport: {
@@ -622,14 +671,14 @@ export const WebStudio: React.FC<WebStudioProps> = ({
         height: captureH,
         preset: activePreset.label,
       },
-      element: selectedEl
+      element: element
         ? {
-            selector: selectedEl.selector,
-            tag: selectedEl.tag,
-            textPreview: selectedEl.textContent,
-            computedStyles: selectedEl.computedStyles,
-            sourceHint: selectedEl.sourceHint,
-            outerHtmlPreview: selectedEl.outerHtmlPreview,
+            selector: element.selector,
+            tag: element.tag,
+            textPreview: element.textContent,
+            computedStyles: element.computedStyles,
+            sourceHint: element.sourceHint,
+            outerHtmlPreview: element.outerHtmlPreview,
           }
         : undefined,
       marks,
