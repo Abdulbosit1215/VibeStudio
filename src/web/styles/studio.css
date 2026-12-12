@@ -1959,6 +1959,11 @@ textarea:focus-visible,
 .vs-topbar-left .vs-project-pill-icon { flex-shrink: 0; }
 .vs-topbar-center { justify-self: center; }
 .vs-topbar-right { justify-self: end; gap: 6px; }
+/* Same rule on the right: stay inside its column so it never slides over the tabs.
+   The agent pill gives way first (its label truncates); the buttons keep their size. */
+.vs-topbar-right { min-width: 0; max-width: 100%; }
+.vs-topbar-right > * { flex-shrink: 0; }
+.vs-topbar-right > .vs-agent-pill { flex-shrink: 1; min-width: 0; }
 
 .vs-logo {
   gap: 9px;
@@ -2041,6 +2046,12 @@ textarea:focus-visible,
   background: var(--pill-tone);
 }
 .vs-agent-pill-text { min-width: 0; max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
+/* Full sentence on wide screens, a short one where the top bar is tight; "…" is only a last resort. */
+.vs-agent-pill-short { display: none; }
+@media (max-width: 1440px) {
+  .vs-agent-pill-full { display: none; }
+  .vs-agent-pill-short { display: inline; }
+}
 /* The count repeats the label's number, so it only shows once the label is hidden. */
 .vs-agent-pill-count { display: none; font-variant-numeric: tabular-nums; color: var(--text-primary); }
 
@@ -2646,6 +2657,155 @@ textarea:focus-visible,
 @media (max-width: 640px) {
   .vs-inbox-item.has-shot { grid-template-columns: 1fr; }
 }
+
+/* ---------- Inbox: Notes / Activity tabs ---------- */
+.vs-inbox-toolbar {
+  display: flex; align-items: flex-end; justify-content: space-between; gap: 12px 16px; flex-wrap: wrap;
+  border-bottom: 1px solid var(--border-subtle); margin-bottom: -20px;
+}
+.vs-inbox-toolbar .vs-segmented { margin-bottom: 8px; }
+.vs-inbox-tabs { display: flex; gap: 4px; }
+.vs-inbox-tab {
+  position: relative; display: inline-flex; align-items: center; height: 38px; padding: 0 12px;
+  background: none; border: 0; color: var(--text-secondary); font: inherit; font-size: 13px; font-weight: 550; cursor: pointer;
+}
+.vs-inbox-tab::after {
+  content: ''; position: absolute; left: 8px; right: 8px; bottom: -1px; height: 2px; border-radius: 2px;
+  background: transparent; transition: background-color 0.15s ease;
+}
+.vs-inbox-tab:hover { color: var(--text-primary); }
+.vs-inbox-tab.active { color: var(--text-primary); }
+.vs-inbox-tab.active::after { background: var(--accent-primary); }
+.vs-inbox-tab:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: -2px; border-radius: 6px; }
+.vs-inbox-panel { min-width: 0; }
+.vs-inbox-panel > .vs-inbox-list { border-top: 0; }
+.vs-inbox-item:focus { outline: none; }
+.vs-inbox-item:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 4px; border-radius: 8px; }
+.vs-inbox-shot { position: relative; }
+.vs-inbox-shot-tag {
+  position: absolute; left: 6px; bottom: 6px; padding: 1px 6px; border-radius: 4px; font-size: 10.5px; font-weight: 600;
+  background: rgb(16 185 129 / 0.9); color: #fff;
+}
+.vs-btn-danger { color: #ef4444; border-color: rgb(239 68 68 / 0.4); }
+.vs-btn-danger:hover:not(:disabled) { background: rgb(239 68 68 / 0.12); color: #ef4444; }
+
+/* ---------- Activity log ---------- */
+.vs-activity { display: flex; flex-direction: column; gap: 18px; padding-top: 16px; }
+.vs-activity-head { display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; }
+.vs-activity-head p { margin: 0; font-size: 12.5px; color: var(--text-muted); }
+.vs-activity-head code { font-size: 11.5px; }
+.vs-activity-confirm { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--text-secondary); }
+.vs-activity-day h2 { margin: 0 0 6px; font-size: 12px; font-weight: 600; color: var(--text-muted); }
+.vs-activity-list { list-style: none; margin: 0; padding: 0; }
+.vs-activity-row {
+  --tone: var(--text-muted);
+  display: grid; grid-template-columns: 4.6em 14px minmax(0, 1fr) auto; align-items: center; gap: 4px 12px;
+  padding: 8px 0; border-top: 1px solid var(--border-subtle);
+}
+.vs-activity-row:first-child { border-top: 0; }
+.vs-activity-row.is-editing { --tone: var(--accent-success); }
+.vs-activity-row.is-pointing { --tone: var(--accent-warn); }
+.vs-activity-row.is-reading { --tone: var(--accent-primary); }
+.vs-activity-row time { font-size: 12px; font-variant-numeric: tabular-nums; color: var(--text-muted); white-space: nowrap; }
+.vs-activity-mark { display: inline-flex; align-items: center; justify-content: center; }
+.vs-activity-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--tone); opacity: 0.85; }
+.vs-activity-text { margin: 0; min-width: 0; font-size: 13px; line-height: 1.45; color: var(--text-secondary); overflow-wrap: anywhere; }
+.vs-activity-text strong { color: var(--text-primary); font-weight: 600; }
+.vs-activity-target {
+  display: inline-block; max-width: 100%; margin-left: 6px; padding: 0 6px; border-radius: 4px;
+  /* Top-aligned with a matching line height, so the chip sits on the text line (overflow:hidden moves the baseline). */
+  vertical-align: top; line-height: 19px;
+  background: var(--bg-control); color: var(--text-primary); font-size: 12px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.vs-activity-count { margin-left: 6px; font-size: 11.5px; font-variant-numeric: tabular-nums; color: var(--text-muted); }
+@media (max-width: 640px) {
+  /* Narrow screens: the button drops under the text instead of squeezing it. */
+  .vs-activity-row { grid-template-columns: 4.6em 14px minmax(0, 1fr); }
+  .vs-activity-open { grid-column: 3; justify-self: start; }
+}
+
+/* ---------- Before / after review ---------- */
+.vs-review-summary { display: flex; flex-direction: column; gap: 8px; }
+.vs-review-summary p { margin: 0; font-size: 13px; line-height: 1.55; color: var(--text-secondary); max-width: 75ch; }
+.vs-review-summary strong { color: var(--text-primary); font-weight: 600; }
+.vs-review-files { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.vs-review-files code {
+  display: inline-block; padding: 2px 7px; border-radius: 5px; font-size: 11.5px;
+  background: var(--bg-control); border: 1px solid var(--border-subtle); color: var(--text-primary);
+}
+.vs-review-verdict { display: flex; gap: 7px; align-items: flex-start; }
+.vs-review-verdict svg { flex-shrink: 0; margin-top: 3px; }
+.vs-review-verdict.is-approved { color: var(--accent-success-text) !important; }
+.vs-review-verdict.is-reopened { color: var(--accent-warn-text) !important; }
+.vs-review-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; }
+.vs-review-bar .vs-seg-btn { display: inline-flex; align-items: center; gap: 6px; }
+.vs-review-meta, .vs-review-hint { margin: 0; font-size: 12px; color: var(--text-muted); }
+
+/* Slider: the after shot sits on top of the before shot and is revealed from the divider rightwards. */
+.vs-compare {
+  --split: 50%;
+  position: relative; overflow: hidden; border-radius: 10px; border: 1px solid var(--border-subtle);
+  background: var(--bg-canvas); user-select: none; touch-action: pan-y;
+  /* As wide as the shot at its own size: a phone shot shows whole and centred, a desktop one fills the width. */
+  width: fit-content; max-width: 100%; align-self: center;
+}
+.vs-compare img { display: block; }
+.vs-compare-before { width: auto; max-width: 100%; height: auto; max-height: 62vh; }
+.vs-compare-after {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top;
+  clip-path: inset(0 0 0 var(--split));
+}
+.vs-compare-label {
+  position: absolute; top: 10px; padding: 2px 8px; border-radius: 5px; font-size: 11.5px; font-weight: 600;
+  background: rgb(0 0 0 / 0.62); color: #fff; pointer-events: none;
+}
+.vs-compare-label.is-before { left: 10px; }
+.vs-compare-label.is-after { right: 10px; background: rgb(16 185 129 / 0.92); }
+.vs-compare-handle {
+  position: absolute; top: 0; bottom: 0; left: var(--split); width: 2px; margin-left: -1px;
+  background: #fff; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.25); pointer-events: none;
+}
+.vs-compare-handle::after {
+  content: ''; position: absolute; top: 50%; left: 50%; width: 30px; height: 30px; margin: -15px 0 0 -15px;
+  border-radius: 50%; background: #fff; box-shadow: 0 2px 10px rgb(0 0 0 / 0.35);
+  /* Two arrows, drawn rather than loaded, so the handle reads as "drag sideways". */
+  background-image:
+    linear-gradient(135deg, transparent 45%, #111 45% 55%, transparent 55%),
+    linear-gradient(45deg, transparent 45%, #111 45% 55%, transparent 55%),
+    linear-gradient(45deg, transparent 45%, #111 45% 55%, transparent 55%),
+    linear-gradient(135deg, transparent 45%, #111 45% 55%, transparent 55%);
+  background-size: 6px 6px; background-repeat: no-repeat;
+  background-position: 7px 9px, 7px 15px, 17px 9px, 17px 15px;
+}
+/* The range input covers the whole picture: drag anywhere, or use the arrow keys. */
+.vs-compare-range {
+  position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize;
+  -webkit-appearance: none; appearance: none;
+}
+.vs-compare-range:focus-visible + .vs-compare-handle::after { outline: 3px solid var(--accent-primary); outline-offset: 2px; }
+
+/* Side by side wraps to one column by itself when the dialog is narrow. */
+.vs-compare-split {
+  display: grid; gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+}
+.vs-compare-split figure { margin: 0; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.vs-compare-split img {
+  display: block; width: 100%; height: auto; max-height: 56vh; object-fit: contain; object-position: top;
+  border-radius: 10px; border: 1px solid var(--border-subtle); background: var(--bg-canvas);
+}
+.vs-compare-split figcaption { font-size: 12px; font-weight: 600; color: var(--text-secondary); }
+.vs-review-empty {
+  display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 10px;
+  min-height: 180px; padding: 18px; border-radius: 10px; border: 1px dashed var(--border-strong);
+  font-size: 13px; line-height: 1.5; color: var(--text-secondary);
+}
+.vs-review-empty p { margin: 0; max-width: 40ch; }
+/* The dialog body is a scrolling flex column: its parts keep their height and the body scrolls instead. */
+.vs-review .vs-modal-body > * { flex-shrink: 0; }
+.vs-review .vs-modal-footer { flex-wrap: wrap; }
+.vs-review-retake { margin-right: auto; }
 
 /* AI Studio docks beside the workspace when there is room for both, so it never covers the
    editor toolbar (Save, Show my agent). With less room it slides over the page as before. */

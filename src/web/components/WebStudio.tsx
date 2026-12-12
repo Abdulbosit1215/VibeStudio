@@ -93,9 +93,38 @@ interface WebStudioProps {
     marks: AnnotationMark[];
     attachedEdits: VisualEdit[];
     screenshotDataUrl?: string;
+    beforeDataUrl?: string;
   }) => void;
   onToast: (msg: string) => void;
+  /** Set to take an "after" shot of the fixed page, at the viewport the note was made in. */
+  afterCaptureRequest?: { id: string; viewport?: { width: number; height: number; preset: string } } | null;
+  /** Called once per request: the shot, or null if the page could not be captured. */
+  onAfterCaptured?: (
+    id: string,
+    shot: { dataUrl: string; viewport: { width: number; height: number; preset: string } } | null,
+  ) => void;
 }
+
+/**
+ * The colour a browser paints behind the page. Captures are PNGs, so without it any area the
+ * site leaves unpainted comes out transparent and looks black on a dark background.
+ */
+function pageBackground(doc: Document): string {
+  const view = doc.defaultView;
+  const isPainted = (c: string | undefined) => !!c && c !== 'transparent' && !/^rgba\(.*,\s*0\)$/.test(c);
+  for (const el of [doc.body, doc.documentElement]) {
+    const color = el && view ? view.getComputedStyle(el).backgroundColor : undefined;
+    if (isPainted(color)) return color!;
+  }
+  // Nothing painted: browsers show white, or the dark canvas when the page opts into dark.
+  const scheme = view ? view.getComputedStyle(doc.documentElement).colorScheme : '';
+  return /^dark\b/.test(scheme || '') ? '#121212' : '#ffffff';
+}
+
+/** How long to wait for the reloaded page before giving up on an after shot. */
+const AFTER_CAPTURE_TIMEOUT_MS = 15_000;
+/** Time for web fonts, images and entrance animations to settle before the after shot. */
+const AFTER_CAPTURE_SETTLE_MS = 700;
 
 type ViewportPresetId = 'full' | 'desktop' | 'tablet' | 'mobile';
 
@@ -162,6 +191,8 @@ export const WebStudio: React.FC<WebStudioProps> = ({
   onSelectedElementSummary,
   onOpenShowAgent,
   onToast,
+  afterCaptureRequest,
+  onAfterCaptured,
   editsRestore,
   onUndo,
   onRedo,
@@ -360,6 +391,7 @@ export const WebStudio: React.FC<WebStudioProps> = ({
         }
         reapplyAllEdits();
         applyLiveMarketPreview();
+        takeAfterShotWhenReady();
       } else if (msg.type === 'dom:tree') {
         setDomTree(msg.payload?.tree || null);
         if (Array.isArray(msg.payload?.pageColors)) {
@@ -537,33 +569,43 @@ export const WebStudio: React.FC<WebStudioProps> = ({
     onChangeEdits(edits.filter((e) => e.id !== edit.id));
   };
 
+  /** The previewed page as a PNG, without the studio's own overlays. Null if it cannot be read. */
+  const capturePage = async (width: number, height: number): Promise<string | null> => {
+    const doc = iframeRef.current?.contentDocument;
+    if (!doc?.documentElement) return null;
+    sendToBridge('vs:hide-overlays', { hidden: true });
+    try {
+      await new Promise((r) => setTimeout(r, 40));
+      return await domToPng(doc.documentElement, {
+        width,
+        height,
+        scale: 1,
+        backgroundColor: pageBackground(doc),
+        filter: (node) => !(node instanceof Element && node.hasAttribute('data-vibestudio-internal')),
+      });
+    } catch {
+      return null;
+    } finally {
+      sendToBridge('vs:hide-overlays', { hidden: false });
+    }
+  };
+
   const captureAndShowAgent = async () => {
     setCapturing(true);
     let screenshotDataUrl: string | undefined;
+    let beforeDataUrl: string | undefined;
     const captureW = presetId === 'full' ? Math.round(containerSize.width) : activePreset.width;
     const captureH = presetId === 'full' ? Math.round(containerSize.height) : activePreset.height;
 
     try {
-      const doc = iframeRef.current?.contentDocument;
-      if (doc && doc.documentElement) {
-        sendToBridge('vs:hide-overlays', { hidden: true });
-        await new Promise((r) => setTimeout(r, 40));
-        const rawPng = await domToPng(doc.documentElement, {
-          width: captureW,
-          height: captureH,
-          scale: 1,
-          filter: (node) => {
-            if (node instanceof Element && node.hasAttribute('data-vibestudio-internal')) {
-              return false;
-            }
-            return true;
-          },
-        });
-        sendToBridge('vs:hide-overlays', { hidden: false });
+      const rawPng = await capturePage(captureW, captureH);
+      if (rawPng) {
+        // The clean page is the fair "before" for reviewing the fix; the marked copy goes to the agent.
+        beforeDataUrl = rawPng;
         screenshotDataUrl = await compositeMarksOnDataUrl(rawPng, marks);
       }
     } catch {
-      sendToBridge('vs:hide-overlays', { hidden: false });
+      // A failed capture still sends the note, just without a picture.
     } finally {
       setCapturing(false);
     }
@@ -592,7 +634,67 @@ export const WebStudio: React.FC<WebStudioProps> = ({
       marks,
       attachedEdits: edits,
       screenshotDataUrl,
+      beforeDataUrl,
     });
+  };
+
+  // After shot: match the note's viewport, reload so the agent's code change is live,
+  // wait for the page to report in and settle, then capture it without marks.
+  const afterPendingRef = useRef<{ id: string; viewport: { width: number; height: number; preset: string } } | null>(null);
+  const afterTimerRef = useRef<number | undefined>(undefined);
+  const onAfterCapturedRef = useRef(onAfterCaptured);
+  onAfterCapturedRef.current = onAfterCaptured;
+  const containerSizeRef = useRef(containerSize);
+  containerSizeRef.current = containerSize;
+
+  const finishAfterCapture = useCallback(
+    (shot: { dataUrl: string; viewport: { width: number; height: number; preset: string } } | null) => {
+      const pending = afterPendingRef.current;
+      if (!pending) return;
+      afterPendingRef.current = null;
+      window.clearTimeout(afterTimerRef.current);
+      onAfterCapturedRef.current?.(pending.id, shot);
+    },
+    [],
+  );
+
+  useEffect(() => {
+    if (!afterCaptureRequest) return;
+    const wanted = afterCaptureRequest.viewport;
+    const preset =
+      (wanted && VIEWPORT_PRESETS.find((p) => p.id !== 'full' && p.width === wanted.width && p.height === wanted.height)) ||
+      VIEWPORT_PRESETS[0];
+    afterPendingRef.current = {
+      id: afterCaptureRequest.id,
+      viewport:
+        preset.id === 'full'
+          ? { width: 0, height: 0, preset: preset.label } // filled in from the canvas size at capture time
+          : { width: preset.width, height: preset.height, preset: preset.label },
+    };
+    setPresetId(preset.id);
+    setAnnotationTool('off');
+    setReloadKey((k) => k + 1);
+    window.clearTimeout(afterTimerRef.current);
+    afterTimerRef.current = window.setTimeout(() => finishAfterCapture(null), AFTER_CAPTURE_TIMEOUT_MS);
+    return () => window.clearTimeout(afterTimerRef.current);
+  }, [afterCaptureRequest, finishAfterCapture]);
+
+  const takeAfterShotWhenReady = () => {
+    const pending = afterPendingRef.current;
+    if (!pending) return;
+    window.setTimeout(async () => {
+      if (afterPendingRef.current !== pending) return;
+      const viewport =
+        pending.viewport.width > 0
+          ? pending.viewport
+          : {
+              width: Math.round(containerSizeRef.current.width),
+              height: Math.round(containerSizeRef.current.height),
+              preset: pending.viewport.preset,
+            };
+      const dataUrl = await capturePage(viewport.width, viewport.height);
+      finishAfterCapture(dataUrl ? { dataUrl, viewport } : null);
+    }, AFTER_CAPTURE_SETTLE_MS);
   };
 
   const toggleExpand = (id: string) => {

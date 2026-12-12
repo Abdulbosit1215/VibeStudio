@@ -1,4 +1,5 @@
 import type {
+  AgentActivity,
   AgentClientStatus,
   AnnotationMark,
   FeedbackCategory,
@@ -122,6 +123,7 @@ export async function createFeedbackApi(payload: {
   attachedEdits?: VisualEdit[];
   timelineDiffSummary?: string[];
   screenshotDataUrl?: string;
+  beforeDataUrl?: string;
 }): Promise<FeedbackPacket> {
   const res = await fetch('/api/feedback', {
     method: 'POST',
@@ -139,8 +141,60 @@ export async function resolveFeedbackApi(id: string, summary: string): Promise<F
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ status: 'resolved', summary, resolvedBy: 'user' }),
   });
+  if (!res.ok) throw new Error(await errorText(res));
   const data = await res.json();
   return data.packet;
+}
+
+/** The server's error message, without the JSON wrapping. */
+async function errorText(res: Response): Promise<string> {
+  const text = await res.text();
+  try {
+    return JSON.parse(text).error || text;
+  } catch {
+    return text || `Request failed (${res.status})`;
+  }
+}
+
+/** Save the studio's capture of the page after the agent's fix. */
+export async function uploadAfterShotApi(
+  id: string,
+  dataUrl: string,
+  viewport: { width: number; height: number; preset: string },
+): Promise<FeedbackPacket> {
+  const res = await fetch(`/api/feedback/${encodeURIComponent(id)}/after`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ dataUrl, viewport }),
+  });
+  if (!res.ok) throw new Error(await errorText(res));
+  return (await res.json()).packet;
+}
+
+/** Approve the agent's fix, or reopen it with what is still wrong. */
+export async function reviewFeedbackApi(
+  id: string,
+  verdict: 'approved' | 'reopened',
+  note?: string,
+): Promise<FeedbackPacket> {
+  const res = await fetch(`/api/feedback/${encodeURIComponent(id)}/review`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ verdict, note }),
+  });
+  if (!res.ok) throw new Error(await errorText(res));
+  return (await res.json()).packet;
+}
+
+export async function fetchAgentActivity(): Promise<{ activity: AgentActivity | null; log: AgentActivity[] }> {
+  const res = await fetch('/api/agent/activity');
+  if (!res.ok) throw new Error(await errorText(res));
+  return res.json();
+}
+
+export async function clearAgentActivityApi(): Promise<void> {
+  const res = await fetch('/api/agent/activity', { method: 'DELETE' });
+  if (!res.ok) throw new Error(await errorText(res));
 }
 
 export async function deleteFeedbackApi(id: string): Promise<void> {

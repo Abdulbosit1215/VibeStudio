@@ -31,6 +31,10 @@ import {
   fetchTimeline,
   fetchVisualEdits,
   resolveFeedbackApi,
+  uploadAfterShotApi,
+  reviewFeedbackApi,
+  fetchAgentActivity,
+  clearAgentActivityApi,
   saveTimelineApi,
   saveVisualEditsApi,
   switchProject,
@@ -95,6 +99,15 @@ export const App: React.FC = () => {
   const [seekTargetSec, setSeekTargetSec] = useState<number | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [agentActivity, setAgentActivity] = useState<AgentActivity | null>(null);
+  const [activityLog, setActivityLog] = useState<AgentActivity[]>([]);
+  /** Before/after review: which note is open, and a pending request for an after shot. */
+  const [reviewingId, setReviewingId] = useState<string | null>(null);
+  const [reviewBusy, setReviewBusy] = useState(false);
+  const [afterCaptureRequest, setAfterCaptureRequest] = useState<{
+    id: string;
+    viewport?: { width: number; height: number; preset: string };
+  } | null>(null);
+  const feedbackRef = useRef<FeedbackPacket[]>([]);
 
   const editsHistory = useUndoHistory<VisualEdit[]>();
   const timelineHistory = useUndoHistory<TimelineProject>();
@@ -133,13 +146,74 @@ export const App: React.FC = () => {
     loadAll().catch((err) => showToast(`Could not load project: ${String(err)}`));
   }, [loadAll, showToast]);
 
-  // The agent's latest tool call, so a reload still shows it working.
+  feedbackRef.current = feedback;
+
+  // The agent's activity for this project: the pill's latest call and the Inbox log.
+  // Fetched again when the project changes, since each project keeps its own log.
+  const projectRoot = project?.rootDir;
   useEffect(() => {
-    fetch('/api/agent/activity')
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => setAgentActivity(data?.activity ?? null))
+    let cancelled = false;
+    fetchAgentActivity()
+      .then((data) => {
+        if (cancelled) return;
+        setAgentActivity(data.activity ?? null);
+        setActivityLog(data.log ?? []);
+      })
       .catch(() => {});
-  }, []);
+    return () => {
+      cancelled = true;
+    };
+  }, [projectRoot]);
+
+  const handleCaptureAfter = useCallback(
+    (pkt: FeedbackPacket) => {
+      if (pkt.workspace !== 'web') return;
+      setReviewingId(null);
+      setReviewBusy(true);
+      setAfterCaptureRequest({ id: pkt.id, viewport: pkt.viewport });
+      setMode('web');
+      showToast('Reloading your page to take the after shot…');
+    },
+    [showToast],
+  );
+
+  const handleAfterCaptured = useCallback(
+    async (
+      id: string,
+      shot: { dataUrl: string; viewport: { width: number; height: number; preset: string } } | null,
+    ) => {
+      setAfterCaptureRequest(null);
+      try {
+        if (!shot) throw new Error('The page did not load in time, or it blocks screenshots.');
+        const updated = await uploadAfterShotApi(id, shot.dataUrl, shot.viewport);
+        setFeedback((prev) => prev.map((f) => (f.id === id ? updated : f)));
+      } catch (err) {
+        showToast(`Couldn't take the after shot. ${err instanceof Error ? err.message : ''}`.trim());
+      } finally {
+        setReviewBusy(false);
+        setMode('inbox');
+        setReviewingId(id);
+      }
+    },
+    [showToast],
+  );
+
+  const handleReview = useCallback(
+    async (id: string, verdict: 'approved' | 'reopened', note?: string) => {
+      setReviewBusy(true);
+      try {
+        const updated = await reviewFeedbackApi(id, verdict, note);
+        setFeedback((prev) => prev.map((f) => (f.id === id ? updated : f)));
+        setReviewingId(null);
+        showToast(verdict === 'approved' ? 'Fix approved.' : 'Sent back to your agent. The note is open again.');
+      } catch (err) {
+        showToast(`Couldn't save your review. ${err instanceof Error ? err.message : ''}`.trim());
+      } finally {
+        setReviewBusy(false);
+      }
+    },
+    [showToast],
+  );
 
   // Ctrl+K opens the Project Browser modal; Ctrl+J toggles Built-in Free AI Studio
   useEffect(() => {
@@ -168,8 +242,10 @@ export const App: React.FC = () => {
           setFeedback((prev) => [pkt, ...prev.filter((f) => f.id !== pkt.id)]);
         } else if (msg.type === 'feedback:updated') {
           const pkt = msg.payload as FeedbackPacket;
+          const before = feedbackRef.current.find((f) => f.id === pkt.id);
           setFeedback((prev) => prev.map((f) => (f.id === pkt.id ? pkt : f)));
-          if (pkt.status === 'resolved') {
+          // Only the change to resolved is news; after shots and reviews also update resolved notes.
+          if (pkt.status === 'resolved' && before && before.status !== 'resolved' && pkt.resolution?.resolvedBy !== 'user') {
             showToast(`Agent finished: ${pkt.title}`);
           }
         } else if (msg.type === 'feedback:deleted') {
@@ -190,7 +266,13 @@ export const App: React.FC = () => {
           setSeekTargetSec(timecodeSec);
           if (message) showToast(message);
         } else if (msg.type === 'agent:activity') {
-          setAgentActivity(msg.payload as AgentActivity);
+          const entry = msg.payload as AgentActivity;
+          setAgentActivity(entry);
+          // A repeated call updates its entry in place; anything else is a new line on top.
+          setActivityLog((prev) => [entry, ...prev.filter((e) => e.id !== entry.id)].slice(0, 100));
+        } else if (msg.type === 'agent:log-cleared') {
+          setAgentActivity(null);
+          setActivityLog([]);
         } else if (msg.type === 'project:changed') {
           loadAll().catch(() => {});
         }
@@ -469,6 +551,8 @@ Switch project (Ctrl+K)`}
           }}
           onOpenShowAgent={(draft) => setShowAgentDraft(draft)}
           onToast={showToast}
+          afterCaptureRequest={afterCaptureRequest}
+          onAfterCaptured={handleAfterCaptured}
           editsRestore={editsRestore}
           onUndo={() => handleHistory('undo')}
           onRedo={() => handleHistory('redo')}
@@ -583,14 +667,35 @@ Switch project (Ctrl+K)`}
       ) : (
         <AgentInboxView
           feedback={feedback}
+          activityLog={activityLog}
+          reviewingId={reviewingId}
+          reviewBusy={reviewBusy}
+          onReviewingChange={setReviewingId}
+          onCaptureAfter={handleCaptureAfter}
+          onApprove={(id) => handleReview(id, 'approved')}
+          onReopen={(id, note) => handleReview(id, 'reopened', note)}
+          onClearActivity={async () => {
+            try {
+              await clearAgentActivityApi();
+              setActivityLog([]);
+              setAgentActivity(null);
+              showToast('Activity log cleared.');
+            } catch {
+              showToast("Couldn't clear the activity log.");
+            }
+          }}
           onCopyPrompt={(pkt) => {
             navigator.clipboard.writeText(pkt.agentPrompt);
             showToast('Copied agent brief to clipboard.');
           }}
           onResolve={async (id) => {
-            const updated = await resolveFeedbackApi(id, 'Marked resolved in VibeStudio');
-            setFeedback((prev) => prev.map((f) => (f.id === id ? updated : f)));
-            showToast('Marked as resolved.');
+            try {
+              const updated = await resolveFeedbackApi(id, 'Marked resolved in VibeStudio');
+              setFeedback((prev) => prev.map((f) => (f.id === id ? updated : f)));
+              showToast('Marked as resolved.');
+            } catch {
+              showToast("Couldn't mark it resolved. Is VibeStudio still running?");
+            }
           }}
           onDelete={async (id) => {
             await deleteFeedbackApi(id);

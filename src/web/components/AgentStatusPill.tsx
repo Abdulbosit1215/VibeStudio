@@ -1,50 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import type { AgentActivity, FeedbackPacket } from '../../shared/types';
 import { AgentOrb, moodForTool } from './AgentOrb';
+import { TOOL_VERBS, agentName } from '../lib/agent-activity';
 
 /** How long after its last tool call the agent still counts as working. */
 const WORKING_WINDOW_MS = 30_000;
-
-/** What the agent is doing, in words, for each VibeStudio tool. */
-const TOOL_VERBS: Record<string, string> = {
-  vibestudio_status: 'checking the studio',
-  vibestudio_open: 'opening a project',
-  vibestudio_get_feedback: 'reading your notes',
-  vibestudio_get_feedback_detail: 'reading a note',
-  vibestudio_resolve_feedback: 'marking a fix done',
-  vibestudio_get_visual_edits: 'reading your edits',
-  vibestudio_get_timeline: 'reading the timeline',
-  vibestudio_update_timeline_clip: 'editing the timeline',
-  vibestudio_highlight_in_studio: 'pointing something out',
-  vibestudio_pick_components: 'opening the component picker',
-  vibestudio_get_picks: 'reading your picks',
-  vibestudio_record_pick: 'saving your picks',
-};
-
-/** MCP clients report ids like "claude-code"; show the product name people know. */
-const CLIENT_NAMES: Record<string, string> = {
-  'claude-code': 'Claude Code',
-  'claude-ai': 'Claude',
-  claude: 'Claude',
-  cursor: 'Cursor',
-  'cursor-vscode': 'Cursor',
-  codex: 'Codex',
-  'codex-mcp-client': 'Codex',
-  antigravity: 'Antigravity',
-  windsurf: 'Windsurf',
-  'gemini-cli': 'Gemini CLI',
-  cline: 'Cline',
-  vscode: 'VS Code',
-  'visual-studio-code': 'VS Code',
-};
-
-function agentName(client: string | undefined): string {
-  if (!client) return 'Your agent';
-  const known = CLIENT_NAMES[client.toLowerCase().replace(/\s+/g, '-')];
-  if (known) return known;
-  // A display name ("My Agent") reads fine as is; a bare id ("mcp-client-x") does not.
-  return /\s|[A-Z]/.test(client) ? client : 'Your agent';
-}
 
 function plural(n: number, one: string, many: string): string {
   return `${n} ${n === 1 ? one : many}`;
@@ -65,11 +25,14 @@ function readSeen(rootDir: string): number {
   }
 }
 
+/** `text` is the full sentence; `short` fits medium screens, where the top bar is tight. */
 type PillState =
-  | { kind: 'working'; text: string }
-  | { kind: 'review'; text: string; count: number }
-  | { kind: 'waiting'; text: string; count: number }
-  | { kind: 'idle'; text: string };
+  | { kind: 'working'; text: string; short: string }
+  | { kind: 'review'; text: string; short: string; count: number }
+  | { kind: 'waiting'; text: string; short: string; count: number }
+  | { kind: 'idle'; text: string; short: string };
+
+const capitalise = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 interface AgentStatusPillProps {
   rootDir: string | undefined;
@@ -90,7 +53,8 @@ export const AgentStatusPill: React.FC<AgentStatusPillProps> = ({
   inboxOpen,
   onOpenInbox,
 }) => {
-  const [seenAt, setSeenAt] = useState(0);
+  // null until the project is known, so old fixes never flash as "to review" on load.
+  const [seenAt, setSeenAt] = useState<number | null>(null);
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
@@ -117,22 +81,29 @@ export const AgentStatusPill: React.FC<AgentStatusPillProps> = ({
     return () => window.clearTimeout(timer);
   }, [activityAt]);
 
-  const toReview = feedback.filter(
-    (f) => f.status === 'resolved' && f.resolution && Date.parse(f.resolution.resolvedAt) > seenAt,
-  ).length;
+  const toReview =
+    seenAt === null
+      ? 0
+      : feedback.filter(
+          (f) => f.status === 'resolved' && f.resolution && Date.parse(f.resolution.resolvedAt) > seenAt,
+        ).length;
   const waiting = feedback.filter((f) => f.status !== 'resolved').length;
   const working = activity !== null && now - activityAt < WORKING_WINDOW_MS;
   const name = agentName(activity?.client);
 
   let state: PillState | null = null;
   if (working && activity) {
-    state = { kind: 'working', text: `${name} is ${TOOL_VERBS[activity.tool] ?? 'working'}` };
+    const verb = TOOL_VERBS[activity.tool] ?? 'working';
+    state = { kind: 'working', text: `${name} is ${verb}`, short: capitalise(verb) };
   } else if (toReview > 0) {
-    state = { kind: 'review', text: `${plural(toReview, 'fix', 'fixes')} to review`, count: toReview };
+    const text = `${plural(toReview, 'fix', 'fixes')} to review`;
+    state = { kind: 'review', text, short: text, count: toReview };
   } else if (waiting > 0) {
-    state = { kind: 'waiting', text: `${plural(waiting, 'note', 'notes')} waiting for ${name === 'Your agent' ? 'your agent' : name}`, count: waiting };
+    const notes = `${plural(waiting, 'note', 'notes')} waiting`;
+    const text = `${notes} for ${name === 'Your agent' ? 'your agent' : name}`;
+    state = { kind: 'waiting', text, short: notes, count: waiting };
   } else if (activity) {
-    state = { kind: 'idle', text: 'Up to date' };
+    state = { kind: 'idle', text: 'Up to date', short: 'Up to date' };
   }
 
   // No agent has connected and nothing is waiting: the Connect button already covers this.
@@ -153,7 +124,8 @@ export const AgentStatusPill: React.FC<AgentStatusPillProps> = ({
           <span className="vs-agent-pill-dot" aria-hidden="true" />
         )}
         <span className="vs-agent-pill-text" aria-hidden="true">
-          {state.text}
+          <span className="vs-agent-pill-full">{state.text}</span>
+          <span className="vs-agent-pill-short">{state.short}</span>
         </span>
         {'count' in state && (
           <span className="vs-agent-pill-count" aria-hidden="true">

@@ -7,11 +7,17 @@ All notable changes to VibeStudio. Versions follow [Semantic Versioning](https:/
 ### Added
 - An agent status pill in the top bar: it shows which VibeStudio tool your coding agent is using right now, then fixes to review or notes still waiting. Click it to open the Inbox.
 - A thinking orb: a small glass sphere whose motion shows what the agent is doing (a light band sweeps while it reads, the sphere reshapes while it edits, a ring ripples while it points). It replaces the dot in the status pill and the spinner in AI Studio's chat, and holds still when reduced motion is on. Original work, inspired by animated AI-state orbs; no third-party code.
+- Before/after review in the Agent Inbox. A note now saves a clean shot of the page next to the marked one. When your agent marks it fixed, **Review fix** reloads your page at the same screen size and takes an after shot. Compare the two with a slider (drag it, or use the arrow keys) or side by side, then approve the fix or reopen it with what is still wrong. The reason goes into the note and the agent brief, and the note returns to Open. A new "To review" filter lists fixes waiting for you.
+- An activity log in the Agent Inbox: every VibeStudio tool your agent called in this project, newest first and grouped by day, with the note or element it was about. Repeated calls fold into one line ("×3"), and **Open note** jumps to the note. Saved in `.vibestudio/agent-log.json` (last 200 entries) and can be cleared.
 - A "Listed on mcpservers.org" badge in the README.
 - A 68-second narrated demo video, linked from the top of the README.
 - The mcprush security grade card (grade A) in the README's Security and privacy section.
 
 ### Fixed
+- The top bar's agent pill could slide over the workspace tabs on mid-size screens. It now stays in its column, shortens its label, and truncates last.
+- Page captures were transparent wherever the site paints no background of its own, so they looked black on dark screens. They now use the page's real background colour.
+- The "Agent finished" toast fired again on any later change to a resolved note. It now fires only when a note becomes resolved.
+- Deleting a note now also deletes its screenshots from `.vibestudio/captures`.
 - `vibestudio_open` without a dev URL now clears the previous project's live URL, so the studio shows the new static folder instead of the old site, and new feedback matches it (#4, thanks @stan270).
 
 ## 0.5.3 (2026-12-09)

@@ -170,6 +170,11 @@ export interface FeedbackPacket {
   timelineDiffSummary?: string[];
   screenshotPath?: string;
   screenshotUrl?: string;
+  /** The page as it was, without the user's marks: the fair "before" for a review. */
+  beforeShotPath?: string;
+  beforeShotUrl?: string;
+  /** The page after the agent's fix, captured by the studio. */
+  afterShot?: ReviewShot;
   agentPrompt: string;
   resolution?: {
     resolvedAt: string;
@@ -177,6 +182,19 @@ export interface FeedbackPacket {
     summary: string;
     filesChanged?: string[];
   };
+  /** The user's verdict on the agent's fix. Reopening also sets status back to open. */
+  review?: {
+    verdict: 'approved' | 'reopened';
+    at: string;
+    note?: string;
+  };
+}
+
+export interface ReviewShot {
+  path: string;
+  url: string;
+  capturedAt: string;
+  viewport: { width: number; height: number; preset: string };
 }
 
 export type TrackKind = 'video' | 'graphics' | 'text' | 'audio';
@@ -272,18 +290,27 @@ export interface StudioWsEvent {
     | 'studio:highlight'
     | 'studio:seek'
     | 'project:changed'
-    | 'agent:activity';
+    | 'agent:activity'
+    | 'agent:log-cleared';
   payload: unknown;
 }
 
-/** The last VibeStudio tool a coding agent called, for the studio's agent status pill. */
+/** One VibeStudio tool call by a coding agent: drives the status pill and the activity log. */
 export interface AgentActivity {
+  /** Log entry id. Repeated calls in a row share one entry and raise `count`. */
+  id: string;
   /** MCP tool name, e.g. vibestudio_get_feedback. */
   tool: string;
   /** The agent's name as its MCP client reports it, e.g. Claude Code. */
   client?: string;
-  /** ISO time of the call. */
+  /** What the call was about, in a few words: a note title, a selector, a clip. */
+  target?: string;
+  /** The feedback item the call was about, so the log can jump to it. */
+  feedbackId?: string;
+  /** ISO time of the latest call in this entry. */
   at: string;
+  /** How many calls in a row this entry stands for. */
+  count: number;
 }
 
 export interface AgentClientStatus {

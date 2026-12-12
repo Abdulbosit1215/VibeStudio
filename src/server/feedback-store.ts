@@ -8,6 +8,7 @@ import type {
   FeedbackPacket,
   FeedbackSeverity,
   FeedbackStatus,
+  ReviewShot,
   VisualEdit,
 } from '../shared/types.js';
 
@@ -25,6 +26,45 @@ export interface CreateFeedbackInput {
   attachedEdits?: VisualEdit[];
   timelineDiffSummary?: string[];
   screenshotDataUrl?: string;
+  /** The same capture without the user's marks, kept as the "before" for review. */
+  beforeDataUrl?: string;
+}
+
+/** Largest screenshot accepted, decoded. A full-page 4K PNG stays well under this. */
+const MAX_CAPTURE_BYTES = 15 * 1024 * 1024;
+
+/**
+ * Save a data-URL image into the project's captures folder as `<baseName>.<ext>`.
+ * Returns null for anything that is not a PNG, JPEG or WebP data URL, or is too large.
+ */
+function saveCapture(
+  rootDir: string,
+  baseName: string,
+  dataUrl: string | undefined,
+): { path: string; url: string } | null {
+  if (typeof dataUrl !== 'string') return null;
+  const match = dataUrl.match(/^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$/);
+  if (!match) return null;
+  const bytes = Buffer.from(match[2], 'base64');
+  if (bytes.length === 0 || bytes.length > MAX_CAPTURE_BYTES) return null;
+  const ext = match[1] === 'jpeg' ? 'jpg' : match[1];
+  const capturesDir = getCapturesDir(rootDir);
+  fs.mkdirSync(capturesDir, { recursive: true });
+  const fileName = `${baseName}.${ext}`;
+  const filePath = path.join(capturesDir, fileName);
+  fs.writeFileSync(filePath, bytes);
+  return { path: filePath, url: `/api/captures/${encodeURIComponent(fileName)}` };
+}
+
+/** Remove a capture file, but only one inside this project's captures folder. */
+function removeCapture(rootDir: string, filePath: string | undefined): void {
+  if (!filePath) return;
+  const dir = path.resolve(getCapturesDir(rootDir));
+  const target = path.resolve(filePath);
+  if (path.dirname(target) !== dir) return;
+  try {
+    fs.rmSync(target, { force: true });
+  } catch {}
 }
 
 export function getFeedbackFilePath(rootDir: string): string {
@@ -214,21 +254,8 @@ export function createFeedbackPacket(
   const id = `fb_${Date.now().toString(36)}_${crypto.randomBytes(3).toString('hex')}`;
   const now = new Date().toISOString();
 
-  let screenshotPath: string | undefined;
-  let screenshotUrl: string | undefined;
-
-  if (input.screenshotDataUrl && input.screenshotDataUrl.startsWith('data:image/')) {
-    const match = input.screenshotDataUrl.match(/^data:image\/(png|jpeg|webp);base64,(.+)$/);
-    if (match) {
-      const ext = match[1] === 'jpeg' ? 'jpg' : match[1];
-      const capturesDir = getCapturesDir(rootDir);
-      fs.mkdirSync(capturesDir, { recursive: true });
-      const fileName = `${id}.${ext}`;
-      screenshotPath = path.join(capturesDir, fileName);
-      fs.writeFileSync(screenshotPath, Buffer.from(match[2], 'base64'));
-      screenshotUrl = `/api/captures/${encodeURIComponent(fileName)}`;
-    }
-  }
+  const shot = saveCapture(rootDir, id, input.screenshotDataUrl);
+  const before = saveCapture(rootDir, `${id}-before`, input.beforeDataUrl);
 
   const base: Omit<FeedbackPacket, 'agentPrompt'> = {
     id,
@@ -247,8 +274,10 @@ export function createFeedbackPacket(
     marks: input.marks || [],
     attachedEdits: input.attachedEdits || [],
     timelineDiffSummary: input.timelineDiffSummary,
-    screenshotPath,
-    screenshotUrl,
+    screenshotPath: shot?.path,
+    screenshotUrl: shot?.url,
+    beforeShotPath: before?.path,
+    beforeShotUrl: before?.url,
   };
 
   const packet: FeedbackPacket = {
@@ -285,6 +314,8 @@ export function updateFeedbackStatus(
             filesChanged: resolution.filesChanged,
           }
         : all[idx].resolution,
+    // A new fix needs a new review: an earlier verdict was about the previous attempt.
+    review: status === 'resolved' ? undefined : all[idx].review,
   };
 
   all[idx] = updated;
@@ -292,10 +323,74 @@ export function updateFeedbackStatus(
   return updated;
 }
 
+/** Store the studio's capture of the page after the agent's fix, replacing any earlier one. */
+export function setAfterShot(
+  rootDir: string,
+  id: string,
+  dataUrl: unknown,
+  viewport: ReviewShot['viewport'],
+): FeedbackPacket | null | 'invalid' {
+  const all = loadFeedbackPackets(rootDir);
+  const idx = all.findIndex((f) => f.id === id);
+  if (idx === -1) return null;
+  const previous = all[idx].afterShot?.path;
+  // A new name each time, so the browser never shows a cached older shot.
+  const saved = saveCapture(rootDir, `${id}-after-${Date.now().toString(36)}`, dataUrl as string);
+  if (!saved) return 'invalid';
+  if (previous && previous !== saved.path) removeCapture(rootDir, previous);
+  const updated: FeedbackPacket = {
+    ...all[idx],
+    updatedAt: new Date().toISOString(),
+    afterShot: { ...saved, capturedAt: new Date().toISOString(), viewport },
+  };
+  all[idx] = updated;
+  saveFeedbackPackets(rootDir, all);
+  return updated;
+}
+
+/**
+ * Record the user's verdict on a fix. Reopening sends the item back to the agent:
+ * status returns to open and the reason is added to the note and the agent brief.
+ */
+export function reviewFeedback(
+  rootDir: string,
+  id: string,
+  verdict: 'approved' | 'reopened',
+  note?: string,
+): FeedbackPacket | null {
+  const all = loadFeedbackPackets(rootDir);
+  const idx = all.findIndex((f) => f.id === id);
+  if (idx === -1) return null;
+  const now = new Date().toISOString();
+  const reason = note?.trim().slice(0, 2000) || undefined;
+  const current = all[idx];
+  const { agentPrompt: _prompt, ...rest } = current;
+  const base: Omit<FeedbackPacket, 'agentPrompt'> =
+    verdict === 'reopened'
+      ? {
+          ...rest,
+          status: 'open',
+          updatedAt: now,
+          note: reason
+            ? `${current.note ? `${current.note}\n\n` : ''}Reopened after review: ${reason}`
+            : current.note,
+          review: { verdict, at: now, note: reason },
+        }
+      : { ...rest, updatedAt: now, review: { verdict, at: now, note: reason } };
+  const updated: FeedbackPacket = { ...base, agentPrompt: buildAgentPrompt(rootDir, base) };
+  all[idx] = updated;
+  saveFeedbackPackets(rootDir, all);
+  return updated;
+}
+
 export function deleteFeedbackPacket(rootDir: string, id: string): boolean {
   const all = loadFeedbackPackets(rootDir);
-  const next = all.filter((f) => f.id !== id);
-  if (next.length === all.length) return false;
-  saveFeedbackPackets(rootDir, next);
+  const target = all.find((f) => f.id === id);
+  if (!target) return false;
+  saveFeedbackPackets(rootDir, all.filter((f) => f.id !== id));
+  // Its screenshots go with it, so deleted notes leave nothing behind in captures/.
+  removeCapture(rootDir, target.screenshotPath);
+  removeCapture(rootDir, target.beforeShotPath);
+  removeCapture(rootDir, target.afterShot?.path);
   return true;
 }

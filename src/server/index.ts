@@ -8,7 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import multer from 'multer';
 import { WebSocketServer, WebSocket } from 'ws';
-import type { AgentActivity, StudioWsEvent, TimelineProject, VisualEdit } from '../shared/types.js';
+import type { StudioWsEvent, TimelineProject, VisualEdit } from '../shared/types.js';
 import { getAgentStatuses, getGenericMcpSnippet, runAgentSetup } from './agent-setup.js';
 import { getBridgeScript } from './bridge-script.js';
 import { getBuiltinCatalog, getVerifiedSources } from './catalog-builtins.js';
@@ -33,9 +33,12 @@ import {
   deleteFeedbackPacket,
   getCapturesDir,
   loadFeedbackPackets,
+  reviewFeedback,
+  setAfterShot,
   updateFeedbackStatus,
   writeActiveSession,
 } from './feedback-store.js';
+import { appendAgentLog, clearAgentLog, loadAgentLog } from './agent-log.js';
 import { detectProject, resolveProjectFile } from './project-detector.js';
 import {
   generateFfmpegExportScript,
@@ -524,25 +527,82 @@ export async function startStudioServer(options: StudioServerOptions): Promise<S
     res.json({ ok: true });
   });
 
-  // 7b. What the agent is doing right now, for the status pill in the top bar.
-  // The MCP server reports each tool call; only the latest one is kept, in memory.
-  let agentActivity: AgentActivity | null = null;
+  // 7b. Agent activity: every MCP tool call is reported here. It drives the status pill
+  // (latest entry) and the activity log in the Inbox (saved per project, newest first).
+  const cleanText = (value: unknown, max: number): string | undefined => {
+    if (typeof value !== 'string') return undefined;
+    // Letters, numbers, spaces and common punctuation only: no markup, no control characters.
+    const text = value.replace(/[^\p{L}\p{N} .,:;!?'"#()\[\]\/_*+=@&%-]/gu, '').replace(/\s+/g, ' ').trim();
+    return text ? text.slice(0, max) : undefined;
+  };
   app.get('/api/agent/activity', (_req, res) => {
-    res.json({ activity: agentActivity });
+    const log = loadAgentLog(activeRootDir);
+    res.json({ activity: log[0] ?? null, log: log.slice(0, 100) });
   });
   app.post('/api/agent/activity', (req, res) => {
-    const { tool, client } = req.body || {};
+    const { tool, client, target, feedbackId } = req.body || {};
     if (typeof tool !== 'string' || !/^vibestudio_[a-z_]{1,48}$/.test(tool)) {
       res.status(400).json({ error: 'Unknown tool name.' });
       return;
     }
-    const name =
-      typeof client === 'string'
-        ? client.replace(/[^\p{L}\p{N} ._-]/gu, '').trim().slice(0, 40)
-        : '';
-    agentActivity = { tool, client: name || undefined, at: new Date().toISOString() };
-    broadcast({ type: 'agent:activity', payload: agentActivity });
+    const entry = appendAgentLog(activeRootDir, {
+      tool,
+      client: cleanText(client, 40)?.replace(/[^\p{L}\p{N} ._-]/gu, ''),
+      target: cleanText(target, 120),
+      feedbackId: typeof feedbackId === 'string' && /^fb_[a-z0-9_]{1,40}$/.test(feedbackId) ? feedbackId : undefined,
+    });
+    broadcast({ type: 'agent:activity', payload: entry });
+    res.json({ ok: true, entry });
+  });
+  app.delete('/api/agent/activity', (_req, res) => {
+    clearAgentLog(activeRootDir);
+    broadcast({ type: 'agent:log-cleared', payload: null });
     res.json({ ok: true });
+  });
+
+  // 7c. Before/after review: the studio uploads its capture of the fixed page,
+  // then the user approves the fix or reopens it with a reason for the agent.
+  app.post('/api/feedback/:id/after', (req, res) => {
+    const { dataUrl, viewport } = req.body || {};
+    const w = Number(viewport?.width);
+    const h = Number(viewport?.height);
+    if (!Number.isFinite(w) || !Number.isFinite(h) || w < 1 || h < 1 || w > 10000 || h > 10000) {
+      res.status(400).json({ error: 'Send the viewport the after shot was taken at.' });
+      return;
+    }
+    const result = setAfterShot(activeRootDir, req.params.id, dataUrl, {
+      width: Math.round(w),
+      height: Math.round(h),
+      preset: cleanText(viewport?.preset, 40) || 'Custom',
+    });
+    if (result === null) {
+      res.status(404).json({ error: 'Feedback packet not found' });
+      return;
+    }
+    if (result === 'invalid') {
+      res.status(400).json({ error: 'The after shot must be a PNG, JPEG or WebP image under 15 MB.' });
+      return;
+    }
+    broadcast({ type: 'feedback:updated', payload: result });
+    res.json({ packet: result });
+  });
+  app.post('/api/feedback/:id/review', (req, res) => {
+    const { verdict, note } = req.body || {};
+    if (verdict !== 'approved' && verdict !== 'reopened') {
+      res.status(400).json({ error: 'Verdict must be "approved" or "reopened".' });
+      return;
+    }
+    if (verdict === 'reopened' && !(typeof note === 'string' && note.trim())) {
+      res.status(400).json({ error: 'Say what is still wrong, so your agent knows what to fix.' });
+      return;
+    }
+    const updated = reviewFeedback(activeRootDir, req.params.id, verdict, typeof note === 'string' ? note : undefined);
+    if (!updated) {
+      res.status(404).json({ error: 'Feedback packet not found' });
+      return;
+    }
+    broadcast({ type: 'feedback:updated', payload: updated });
+    res.json({ packet: updated });
   });
 
   // 8. Universal Multi-Agent Setup API

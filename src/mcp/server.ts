@@ -91,6 +91,24 @@ function captureFile(rootDir: string, stored: string | undefined): string | null
   }
 }
 
+/**
+ * What a tool call was about, in a few words, for the studio's activity log: the note's
+ * title for feedback tools, the selector or timecode it pointed at, the clip it changed.
+ */
+function describeCall(rootDir: string, args: unknown): { target?: string; feedbackId?: string } {
+  if (!args || typeof args !== 'object') return {};
+  const a = args as Record<string, unknown>;
+  if (typeof a.id === 'string') {
+    const packet = loadFeedbackPackets(rootDir).find((f) => f.id === a.id);
+    return { feedbackId: a.id, target: packet?.title };
+  }
+  if (typeof a.selector === 'string') return { target: a.selector };
+  if (typeof a.timecodeSec === 'number') return { target: `${a.timecodeSec.toFixed(1)} s` };
+  if (typeof a.clipId === 'string') return { target: a.clipId };
+  if (typeof a.projectDir === 'string') return { target: path.basename(a.projectDir) };
+  return {};
+}
+
 export async function runMcpServer(defaultProjectDir?: string): Promise<void> {
   let embeddedStudioUrl: string | undefined;
 
@@ -101,19 +119,26 @@ export async function runMcpServer(defaultProjectDir?: string): Promise<void> {
 
   // Tell the studio which tool the agent just called, for the status pill in its top bar.
   // Fire and forget: the tool answers at once whether or not a studio is running.
-  const reportActivity = (tool: string) => {
-    const studio = resolveProjectRoot(defaultProjectDir).studioUrl || embeddedStudioUrl;
-    const client = server.server.getClientVersion();
-    void notifyStudioServer(studio, '/api/agent/activity', 'POST', {
-      tool,
-      client: client?.title || client?.name,
-    });
+  const reportActivity = (tool: string, args: unknown) => {
+    try {
+      const { rootDir, studioUrl } = resolveProjectRoot(defaultProjectDir);
+      const studio = studioUrl || embeddedStudioUrl;
+      if (!studio) return;
+      const client = server.server.getClientVersion();
+      void notifyStudioServer(studio, '/api/agent/activity', 'POST', {
+        tool,
+        client: client?.title || client?.name,
+        ...describeCall(rootDir, args),
+      });
+    } catch {
+      // Reporting is a courtesy to the studio UI; it must never break a tool call.
+    }
   };
   // Every tool, the picker's app tools included, is registered through registerTool.
   const registerTool = server.registerTool.bind(server);
   server.registerTool = ((name: string, config: unknown, callback: (...args: unknown[]) => unknown) =>
     registerTool(name, config as never, ((...args: unknown[]) => {
-      reportActivity(name);
+      reportActivity(name, args[0]);
       return callback(...args);
     }) as never)) as typeof server.registerTool;
 

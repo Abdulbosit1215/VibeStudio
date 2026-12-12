@@ -455,29 +455,135 @@ try {
     fs.rmSync(staticRoot, { recursive: true, force: true });
   }
 
-  // Agent status pill: each MCP tool call reaches the studio as activity (fire and forget, so poll).
+  // ---- Agent activity log ----
+  const json = (body) => ({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const getLog = async () => (await (await fetch(`${base}/api/agent/activity`)).json()).log;
+  const waitForLog = async (match) => {
+    for (let i = 0; i < 30; i++) {
+      const log = await getLog();
+      const hit = log.find(match);
+      if (hit) return hit;
+      await new Promise((r) => setTimeout(r, 100));
+    }
+    return null;
+  };
+
+  // The studio still points at static B, whose folder was deleted above: a tool call must not recreate it.
   await callTool(31, 'vibestudio_status', {});
-  let activity = null;
-  for (let i = 0; i < 20 && activity?.tool !== 'vibestudio_status'; i++) {
-    await new Promise((r) => setTimeout(r, 100));
-    activity = (await (await fetch(`${base}/api/agent/activity`)).json()).activity;
-  }
-  assert.equal(activity?.tool, 'vibestudio_status', 'MCP tool call is reported as agent activity');
-  assert.ok(!Number.isNaN(Date.parse(activity.at)), 'Agent activity has a timestamp');
-  const badTool = await fetch(`${base}/api/agent/activity`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ tool: 'rm -rf', client: 'x' }),
-  });
+  assert.ok(await waitForLog((e) => e.tool === 'vibestudio_status'), 'Activity is reported for a project that is gone');
+  assert.equal(fs.existsSync(staticRoot), false, 'Logging activity never recreates a deleted project folder');
+
+  const back = await fetch(`${base}/api/project/switch`, json({ rootDir: tmpRoot }));
+  assert.equal(back.status, 200, 'Studio switches back to the test project');
+
+  await callTool(32, 'vibestudio_status', {});
+  const first = await waitForLog((e) => e.tool === 'vibestudio_status');
+  assert.ok(first, 'MCP tool call is reported as agent activity');
+  assert.match(first.id, /^act_/, 'Log entry has an id');
+  assert.equal(first.count, 1, 'A first call counts once');
+  assert.ok(!Number.isNaN(Date.parse(first.at)), 'Log entry has a timestamp');
+  assert.ok(fs.existsSync(path.join(tmpRoot, '.vibestudio', 'agent-log.json')), 'The log is saved in the project');
+  await callTool(33, 'vibestudio_status', {});
+  const merged = await waitForLog((e) => e.id === first.id && e.count === 2);
+  assert.ok(merged, 'A repeated call raises the count of its entry instead of adding a line');
+
+  await callTool(34, 'vibestudio_get_feedback_detail', { id: fbCreated.packet.id });
+  const detail = await waitForLog((e) => e.tool === 'vibestudio_get_feedback_detail');
+  assert.equal(detail?.feedbackId, fbCreated.packet.id, 'A call about a note links to the note');
+  assert.equal(detail?.target, fbCreated.packet.title, 'A call about a note names the note');
+
+  const badTool = await fetch(`${base}/api/agent/activity`, json({ tool: 'rm -rf', client: 'x' }));
   assert.equal(badTool.status, 400, 'Activity endpoint refuses names that are not VibeStudio tools');
-  const named = await fetch(`${base}/api/agent/activity`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ tool: 'vibestudio_get_feedback', client: '<img src=x onerror=alert(1)>Claude Code' }),
-  });
+  const named = await fetch(
+    `${base}/api/agent/activity`,
+    json({
+      tool: 'vibestudio_get_feedback',
+      client: '<img src=x onerror=alert(1)>Claude Code',
+      target: '<script>alert(1)</script>Hero title',
+      feedbackId: '../../etc/passwd',
+    }),
+  );
   assert.equal(named.status, 200, 'Activity endpoint accepts a VibeStudio tool');
-  const cleaned = (await (await fetch(`${base}/api/agent/activity`)).json()).activity;
-  assert.ok(!/[<>=()]/.test(cleaned.client), 'Agent name is stripped of markup characters');
+  const latest = (await (await fetch(`${base}/api/agent/activity`)).json()).activity;
+  assert.ok(!/[<>=()]/.test(latest.client), 'Agent name is stripped of markup characters');
+  assert.ok(!/[<>]/.test(latest.target), 'Target is stripped of markup characters');
+  assert.equal(latest.feedbackId, undefined, 'A feedback id that is not a note id is dropped');
+
+  // ---- Before/after review ----
+  const PNG =
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+  const shotNote = (
+    await (
+      await fetch(
+        `${base}/api/feedback`,
+        json({
+          workspace: 'web',
+          category: 'layout',
+          severity: 'medium',
+          title: 'Review flow check',
+          note: 'Button overlaps the heading.',
+          viewport: { width: 390, height: 844, preset: 'Phone' },
+          screenshotDataUrl: PNG,
+          beforeDataUrl: PNG,
+        }),
+      )
+    ).json()
+  ).packet;
+  assert.ok(shotNote.beforeShotUrl, 'A clean before shot is saved with the note');
+  assert.equal((await fetch(`${base}${shotNote.beforeShotUrl}`)).status, 200, 'The before shot is served');
+
+  const afterUrl = `${base}/api/feedback/${shotNote.id}/after`;
+  assert.equal(
+    (await fetch(afterUrl, json({ dataUrl: 'data:text/html;base64,PGgxPg==', viewport: { width: 390, height: 844 } }))).status,
+    400,
+    'An after shot that is not an image is refused',
+  );
+  assert.equal(
+    (await fetch(afterUrl, json({ dataUrl: PNG, viewport: { width: -1, height: 844 } }))).status,
+    400,
+    'An after shot without a real viewport is refused',
+  );
+  assert.equal(
+    (await fetch(`${base}/api/feedback/fb_missing/after`, json({ dataUrl: PNG, viewport: { width: 1, height: 1 } }))).status,
+    404,
+    'An after shot for an unknown note is a 404',
+  );
+  const after1 = (await (await fetch(afterUrl, json({ dataUrl: PNG, viewport: { width: 390, height: 844, preset: 'Phone' } }))).json()).packet;
+  assert.equal(after1.afterShot.viewport.width, 390, 'The after shot keeps its viewport');
+  assert.equal((await fetch(`${base}${after1.afterShot.url}`)).status, 200, 'The after shot is served');
+  const after2 = (await (await fetch(afterUrl, json({ dataUrl: PNG, viewport: { width: 390, height: 844, preset: 'Phone' } }))).json()).packet;
+  assert.notEqual(after2.afterShot.url, after1.afterShot.url, 'A retake gets a new file name');
+  assert.equal((await fetch(`${base}${after1.afterShot.url}`)).status, 404, 'A retake removes the older after shot');
+
+  const reviewUrl = `${base}/api/feedback/${shotNote.id}/review`;
+  assert.equal((await fetch(reviewUrl, json({ verdict: 'maybe' }))).status, 400, 'An unknown verdict is refused');
+  assert.equal((await fetch(reviewUrl, json({ verdict: 'reopened', note: '  ' }))).status, 400, 'Reopening needs a reason');
+  const approved = (await (await fetch(reviewUrl, json({ verdict: 'approved' }))).json()).packet;
+  assert.equal(approved.review.verdict, 'approved', 'A fix can be approved');
+  const reopened = (await (await fetch(reviewUrl, json({ verdict: 'reopened', note: 'Still overlaps on phones.' }))).json()).packet;
+  assert.equal(reopened.status, 'open', 'Reopening sends the note back to open');
+  assert.ok(reopened.note.includes('Reopened after review: Still overlaps on phones.'), 'The reason is added to the note');
+  assert.ok(reopened.agentPrompt.includes('Still overlaps on phones.'), 'The reason reaches the agent brief');
+  const fixedAgain = (
+    await (
+      await fetch(`${base}/api/feedback/${shotNote.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: 'resolved', summary: 'Moved the button below the heading.', resolvedBy: 'Claude Code' }),
+      })
+    ).json()
+  ).packet;
+  assert.equal(fixedAgain.review, undefined, 'A new fix clears the old verdict so it is reviewed again');
+
+  const shotUrls = [fixedAgain.screenshotUrl, fixedAgain.beforeShotUrl, fixedAgain.afterShot.url];
+  assert.equal((await fetch(`${base}/api/feedback/${shotNote.id}`, { method: 'DELETE' })).status, 200);
+  for (const u of shotUrls) {
+    assert.equal((await fetch(`${base}${u}`)).status, 404, `Deleting a note removes its captures (${u.split('/').pop()})`);
+  }
+
+  // Clearing the log empties it for the studio and the file.
+  assert.equal((await fetch(`${base}/api/agent/activity`, { method: 'DELETE' })).status, 200);
+  assert.deepEqual(await getLog(), [], 'The activity log can be cleared');
 
   mcp.kill();
   srv.kill();
