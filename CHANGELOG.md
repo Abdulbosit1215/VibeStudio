@@ -2,7 +2,7 @@
 
 All notable changes to VibeStudio. Versions follow [Semantic Versioning](https://semver.org); each one is also on the [Releases](https://github.com/Abdulbosit1215/VibeStudio/releases) page.
 
-## Unreleased
+## 0.5.4 (2026-12-13)
 
 ### Added
 - An agent status pill in the top bar: it shows which VibeStudio tool your coding agent is using right now, then fixes to review or notes still waiting. Click it to open the Inbox.
@@ -14,7 +14,6 @@ All notable changes to VibeStudio. Versions follow [Semantic Versioning](https:/
 - The mcprush security grade card (grade A) in the README's Security and privacy section, and the small mcprush badge in the badge row at the top.
 
 ### Fixed
-- The top bar's agent pill could slide over the workspace tabs on mid-size screens. It now stays in its column, shortens its label, and truncates last.
 - Page captures were transparent wherever the site paints no background of its own, so they looked black on dark screens. They now use the page's real background colour.
 - The "Agent finished" toast fired again on any later change to a resolved note. It now fires only when a note becomes resolved.
 - Deleting a note now also deletes its screenshots from `.vibestudio/captures`.
