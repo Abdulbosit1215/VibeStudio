@@ -2,6 +2,12 @@
 
 All notable changes to VibeStudio. Versions follow [Semantic Versioning](https://semver.org); each one is also on the [Releases](https://github.com/Abdulbosit1215/VibeStudio/releases) page.
 
+## 0.5.5 (2026-12-13)
+
+### Added
+- The npm package now lists its author, Abdulbosit1215, with a link to the GitHub profile.
+- The README's License section says VibeStudio may be used in personal and commercial work, and asks for a credit or a link back if it helps your product (appreciated, not required). The licence itself is still MIT and unchanged.
+
 ## 0.5.4 (2026-12-13)
 
 ### Added
