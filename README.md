@@ -157,6 +157,7 @@ Open **http://127.0.0.1:4177**. Then, in your agent's chat, type `/design` with 
 - Draw pins, boxes or arrows on a page or a paused video frame, then click **Show My Agent**.
 - VibeStudio saves an annotated PNG with selectors, computed styles, source hints and diffs (or timecode, frame and active layers for video) to the MCP queue, and copies a brief to your clipboard.
 - When the agent resolves the feedback or highlights an element, the open studio updates live.
+- A status pill in the top bar shows what your agent is doing as it works ("Claude Code is reading a note"), then how many fixes wait for your review or how many notes still wait for the agent. Click it to open the Inbox.
 
 ### Store and free AI
 

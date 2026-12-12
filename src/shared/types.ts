@@ -271,8 +271,19 @@ export interface StudioWsEvent {
     | 'timeline:updated'
     | 'studio:highlight'
     | 'studio:seek'
-    | 'project:changed';
+    | 'project:changed'
+    | 'agent:activity';
   payload: unknown;
+}
+
+/** The last VibeStudio tool a coding agent called, for the studio's agent status pill. */
+export interface AgentActivity {
+  /** MCP tool name, e.g. vibestudio_get_feedback. */
+  tool: string;
+  /** The agent's name as its MCP client reports it, e.g. Claude Code. */
+  client?: string;
+  /** ISO time of the call. */
+  at: string;
 }
 
 export interface AgentClientStatus {

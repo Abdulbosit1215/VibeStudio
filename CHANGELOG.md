@@ -5,6 +5,7 @@ All notable changes to VibeStudio. Versions follow [Semantic Versioning](https:/
 ## Unreleased
 
 ### Added
+- An agent status pill in the top bar: it shows which VibeStudio tool your coding agent is using right now, then fixes to review or notes still waiting. Click it to open the Inbox.
 - A "Listed on mcpservers.org" badge in the README.
 - A 68-second narrated demo video, linked from the top of the README.
 - The mcprush security grade card (grade A) in the README's Security and privacy section.

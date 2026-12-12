@@ -15,6 +15,7 @@ import {
   Store,
 } from 'lucide-react';
 import type {
+  AgentActivity,
   FeedbackPacket,
   MediaAsset,
   ProjectInfo,
@@ -37,6 +38,7 @@ import {
   syncVisualEditsApi,
 } from './lib/api';
 import { AgentConnectModal } from './components/AgentConnectModal';
+import { AgentStatusPill } from './components/AgentStatusPill';
 import { AiAssistantPanel } from './components/AiAssistantPanel';
 import {
   AgentInboxView,
@@ -92,6 +94,7 @@ export const App: React.FC = () => {
   const [highlightSelector, setHighlightSelector] = useState<string | null>(null);
   const [seekTargetSec, setSeekTargetSec] = useState<number | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [agentActivity, setAgentActivity] = useState<AgentActivity | null>(null);
 
   const editsHistory = useUndoHistory<VisualEdit[]>();
   const timelineHistory = useUndoHistory<TimelineProject>();
@@ -129,6 +132,14 @@ export const App: React.FC = () => {
   useEffect(() => {
     loadAll().catch((err) => showToast(`Could not load project: ${String(err)}`));
   }, [loadAll, showToast]);
+
+  // The agent's latest tool call, so a reload still shows it working.
+  useEffect(() => {
+    fetch('/api/agent/activity')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => setAgentActivity(data?.activity ?? null))
+      .catch(() => {});
+  }, []);
 
   // Ctrl+K opens the Project Browser modal; Ctrl+J toggles Built-in Free AI Studio
   useEffect(() => {
@@ -178,6 +189,8 @@ export const App: React.FC = () => {
           setMode('video');
           setSeekTargetSec(timecodeSec);
           if (message) showToast(message);
+        } else if (msg.type === 'agent:activity') {
+          setAgentActivity(msg.payload as AgentActivity);
         } else if (msg.type === 'project:changed') {
           loadAll().catch(() => {});
         }
@@ -388,6 +401,13 @@ Switch project (Ctrl+K)`}
         </nav>
 
         <div className="vs-topbar-right">
+          <AgentStatusPill
+            rootDir={project?.rootDir}
+            feedback={feedback}
+            activity={agentActivity}
+            inboxOpen={mode === 'inbox'}
+            onOpenInbox={() => setMode('inbox')}
+          />
           <button
             className={`vs-btn vs-btn-sm vs-btn-ai ${aiOpen ? 'active' : ''}`}
             onClick={() => {

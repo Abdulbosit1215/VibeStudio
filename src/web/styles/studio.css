@@ -2010,6 +2010,65 @@ textarea:focus-visible,
 }
 .vs-project-pill-chevron { color: var(--text-muted); }
 
+/* ---------- Agent status pill (top bar) ---------- */
+.vs-agent-pill {
+  --pill-tone: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 28px;
+  min-width: 0;
+  padding: 0 10px 0 9px;
+  border-radius: 999px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 550;
+  white-space: nowrap;
+  transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+.vs-agent-pill:hover { background: var(--bg-control); border-color: var(--border-strong); color: var(--text-primary); }
+.vs-agent-pill.is-working { --pill-tone: var(--accent-primary); color: var(--text-primary); }
+.vs-agent-pill.is-review { --pill-tone: var(--accent-success); color: var(--text-primary); }
+.vs-agent-pill.is-waiting { --pill-tone: var(--accent-warn); }
+.vs-agent-pill-dot {
+  position: relative;
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--pill-tone);
+}
+/* Only the working state moves: one soft ring, so the eye notices the agent acting. */
+.vs-agent-pill.is-working .vs-agent-pill-dot::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  border: 2px solid var(--pill-tone);
+  opacity: 0;
+  animation: vs-agent-ring 1.6s ease-out infinite;
+}
+@keyframes vs-agent-ring {
+  0% { transform: scale(0.6); opacity: 0.7; }
+  100% { transform: scale(1.5); opacity: 0; }
+}
+.vs-agent-pill-text { min-width: 0; max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
+/* The count repeats the label's number, so it only shows once the label is hidden. */
+.vs-agent-pill-count { display: none; font-variant-numeric: tabular-nums; color: var(--text-primary); }
+.vs-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 .vs-kbd {
   font-size: 10px;
   line-height: 14px;
@@ -2168,6 +2227,9 @@ textarea:focus-visible,
   .vs-nav-btn { padding: 0 11px; }
   .vs-hide-narrow { display: none; }
   .vs-project-pill-name { max-width: 120px; }
+  .vs-agent-pill-text { display: none; }
+  .vs-agent-pill-count { display: inline; }
+  .vs-agent-pill { padding: 0 9px; }
 }
 @media (max-width: 900px) {
   .vs-logo-text { display: none; }

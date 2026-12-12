@@ -99,6 +99,24 @@ export async function runMcpServer(defaultProjectDir?: string): Promise<void> {
     version: packageVersion(),
   });
 
+  // Tell the studio which tool the agent just called, for the status pill in its top bar.
+  // Fire and forget: the tool answers at once whether or not a studio is running.
+  const reportActivity = (tool: string) => {
+    const studio = resolveProjectRoot(defaultProjectDir).studioUrl || embeddedStudioUrl;
+    const client = server.server.getClientVersion();
+    void notifyStudioServer(studio, '/api/agent/activity', 'POST', {
+      tool,
+      client: client?.title || client?.name,
+    });
+  };
+  // Every tool, the picker's app tools included, is registered through registerTool.
+  const registerTool = server.registerTool.bind(server);
+  server.registerTool = ((name: string, config: unknown, callback: (...args: unknown[]) => unknown) =>
+    registerTool(name, config as never, ((...args: unknown[]) => {
+      reportActivity(name);
+      return callback(...args);
+    }) as never)) as typeof server.registerTool;
+
   server.registerTool(
     'vibestudio_status',
     {

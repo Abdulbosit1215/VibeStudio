@@ -455,6 +455,30 @@ try {
     fs.rmSync(staticRoot, { recursive: true, force: true });
   }
 
+  // Agent status pill: each MCP tool call reaches the studio as activity (fire and forget, so poll).
+  await callTool(31, 'vibestudio_status', {});
+  let activity = null;
+  for (let i = 0; i < 20 && activity?.tool !== 'vibestudio_status'; i++) {
+    await new Promise((r) => setTimeout(r, 100));
+    activity = (await (await fetch(`${base}/api/agent/activity`)).json()).activity;
+  }
+  assert.equal(activity?.tool, 'vibestudio_status', 'MCP tool call is reported as agent activity');
+  assert.ok(!Number.isNaN(Date.parse(activity.at)), 'Agent activity has a timestamp');
+  const badTool = await fetch(`${base}/api/agent/activity`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ tool: 'rm -rf', client: 'x' }),
+  });
+  assert.equal(badTool.status, 400, 'Activity endpoint refuses names that are not VibeStudio tools');
+  const named = await fetch(`${base}/api/agent/activity`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ tool: 'vibestudio_get_feedback', client: '<img src=x onerror=alert(1)>Claude Code' }),
+  });
+  assert.equal(named.status, 200, 'Activity endpoint accepts a VibeStudio tool');
+  const cleaned = (await (await fetch(`${base}/api/agent/activity`)).json()).activity;
+  assert.ok(!/[<>=()]/.test(cleaned.client), 'Agent name is stripped of markup characters');
+
   mcp.kill();
   srv.kill();
   console.log('ALL E2E CHECKS PASSED:', {

@@ -8,7 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import multer from 'multer';
 import { WebSocketServer, WebSocket } from 'ws';
-import type { StudioWsEvent, TimelineProject, VisualEdit } from '../shared/types.js';
+import type { AgentActivity, StudioWsEvent, TimelineProject, VisualEdit } from '../shared/types.js';
 import { getAgentStatuses, getGenericMcpSnippet, runAgentSetup } from './agent-setup.js';
 import { getBridgeScript } from './bridge-script.js';
 import { getBuiltinCatalog, getVerifiedSources } from './catalog-builtins.js';
@@ -521,6 +521,27 @@ export async function startStudioServer(options: StudioServerOptions): Promise<S
     if (typeof timecodeSec === 'number') {
       broadcast({ type: 'studio:seek', payload: { timecodeSec, message } });
     }
+    res.json({ ok: true });
+  });
+
+  // 7b. What the agent is doing right now, for the status pill in the top bar.
+  // The MCP server reports each tool call; only the latest one is kept, in memory.
+  let agentActivity: AgentActivity | null = null;
+  app.get('/api/agent/activity', (_req, res) => {
+    res.json({ activity: agentActivity });
+  });
+  app.post('/api/agent/activity', (req, res) => {
+    const { tool, client } = req.body || {};
+    if (typeof tool !== 'string' || !/^vibestudio_[a-z_]{1,48}$/.test(tool)) {
+      res.status(400).json({ error: 'Unknown tool name.' });
+      return;
+    }
+    const name =
+      typeof client === 'string'
+        ? client.replace(/[^\p{L}\p{N} ._-]/gu, '').trim().slice(0, 40)
+        : '';
+    agentActivity = { tool, client: name || undefined, at: new Date().toISOString() };
+    broadcast({ type: 'agent:activity', payload: agentActivity });
     res.json({ ok: true });
   });
 
