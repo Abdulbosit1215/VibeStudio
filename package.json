@@ -19,6 +19,7 @@
     "ai-agents"
   ],
   "license": "MIT",
+  "author": "Abdulbosit1215 (https://github.com/Abdulbosit1215)",
   "type": "module",
   "engines": {
     "node": ">=18"

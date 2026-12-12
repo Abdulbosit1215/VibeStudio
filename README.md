@@ -273,3 +273,5 @@ Every version is in [CHANGELOG.md](CHANGELOG.md).
 ## License
 
 [MIT](LICENSE). Resources listed in the store, and the optional `/design` modules, keep their own licences; each one shows its licence and links to its source.
+
+You are free to use VibeStudio in personal and commercial work. If it helps your product, a credit or a link back to this repository is appreciated, though not required.
