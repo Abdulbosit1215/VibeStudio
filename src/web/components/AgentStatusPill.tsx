@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import type { AgentActivity, FeedbackPacket } from '../../shared/types';
+import { AgentOrb, moodForTool } from './AgentOrb';
 
 /** How long after its last tool call the agent still counts as working. */
 const WORKING_WINDOW_MS = 30_000;
@@ -146,7 +147,11 @@ export const AgentStatusPill: React.FC<AgentStatusPillProps> = ({
         title={`${state.text}. Open the Agent Inbox.`}
         aria-label={`${state.text}. Open the Agent Inbox.`}
       >
-        <span className="vs-agent-pill-dot" aria-hidden="true" />
+        {state.kind === 'working' ? (
+          <AgentOrb mood={moodForTool(activity?.tool)} size={14} />
+        ) : (
+          <span className="vs-agent-pill-dot" aria-hidden="true" />
+        )}
         <span className="vs-agent-pill-text" aria-hidden="true">
           {state.text}
         </span>

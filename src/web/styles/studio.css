@@ -2040,23 +2040,98 @@ textarea:focus-visible,
   border-radius: 50%;
   background: var(--pill-tone);
 }
-/* Only the working state moves: one soft ring, so the eye notices the agent acting. */
-.vs-agent-pill.is-working .vs-agent-pill-dot::after {
-  content: '';
-  position: absolute;
-  inset: -3px;
-  border-radius: 50%;
-  border: 2px solid var(--pill-tone);
-  opacity: 0;
-  animation: vs-agent-ring 1.6s ease-out infinite;
-}
-@keyframes vs-agent-ring {
-  0% { transform: scale(0.6); opacity: 0.7; }
-  100% { transform: scale(1.5); opacity: 0; }
-}
 .vs-agent-pill-text { min-width: 0; max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
 /* The count repeats the label's number, so it only shows once the label is hidden. */
 .vs-agent-pill-count { display: none; font-variant-numeric: tabular-nums; color: var(--text-primary); }
+
+/* ---------- Agent orb: a glass sphere whose motion says what the agent is doing ---------- */
+.vs-orb {
+  --orb-size: 16px;
+  position: relative;
+  display: inline-block;
+  flex-shrink: 0;
+  width: var(--orb-size);
+  height: var(--orb-size);
+}
+.vs-orb-core {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 50%;
+  /* Lit from the top left, deeper at the rim: reads as a sphere at 12px and at 40px. */
+  background:
+    radial-gradient(circle at 32% 28%, rgb(255 255 255 / 0.85) 0 8%, transparent 34%),
+    radial-gradient(circle at 50% 55%, rgb(var(--accent-rgb) / 0.95), rgb(var(--accent-rgb) / 0.55) 62%, rgb(var(--accent-rgb) / 0.9) 100%);
+  box-shadow:
+    inset 0 -1px 2px rgb(0 0 0 / 0.25),
+    0 0 calc(var(--orb-size) * 0.45) rgb(var(--accent-rgb) / 0.35);
+}
+.vs-orb-sheen {
+  position: absolute;
+  inset: -20%;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, transparent 0 55%, rgb(255 255 255 / 0.32) 70%, transparent 85%);
+  animation: vs-orb-turn 3.2s linear infinite;
+}
+.vs-orb.is-idle .vs-orb-sheen { animation: none; opacity: 0.4; }
+
+/* Reading: a band of light sweeps down through the orb. */
+.vs-orb-scan {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 38%;
+  top: -40%;
+  background: linear-gradient(180deg, transparent, rgb(255 255 255 / 0.6) 50%, transparent);
+  animation: vs-orb-scan 1.5s ease-in-out infinite;
+}
+
+/* Editing: the sphere slowly reshapes. */
+.vs-orb.is-editing .vs-orb-core { animation: vs-orb-morph 2.4s ease-in-out infinite; }
+
+/* Pointing: a ring ripples outward. */
+.vs-orb.is-pointing::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1.5px solid rgb(var(--accent-rgb) / 0.9);
+  animation: vs-orb-ripple 1.4s ease-out infinite;
+}
+
+/* Thinking: two points of light circle inside. */
+.vs-orb-orbit { position: absolute; inset: 18%; animation: vs-orb-turn 1.6s linear infinite; }
+.vs-orb-orbit > span {
+  position: absolute;
+  width: 26%;
+  height: 26%;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.95);
+  box-shadow: 0 0 calc(var(--orb-size) * 0.18) rgb(255 255 255 / 0.9);
+}
+.vs-orb-orbit > span:first-child { top: 0; left: 37%; }
+.vs-orb-orbit > span:last-child { bottom: 0; left: 37%; opacity: 0.6; transform: scale(0.75); }
+
+@keyframes vs-orb-turn { to { transform: rotate(360deg); } }
+@keyframes vs-orb-scan { 0% { top: -40%; } 100% { top: 100%; } }
+@keyframes vs-orb-morph {
+  0%, 100% { border-radius: 50%; transform: rotate(0deg); }
+  33% { border-radius: 58% 42% 52% 48% / 46% 56% 44% 54%; }
+  66% { border-radius: 44% 56% 46% 54% / 56% 44% 56% 44%; transform: rotate(120deg); }
+}
+@keyframes vs-orb-ripple {
+  0% { transform: scale(1); opacity: 0.9; }
+  100% { transform: scale(1.9); opacity: 0; }
+}
+
+/* Reduced motion: hold one calm frame instead of the global "end state", which would hide the scan band and ring. */
+@media (prefers-reduced-motion: reduce) {
+  .vs-orb *, .vs-orb::after { animation: none !important; }
+  .vs-orb-scan { top: 31%; }
+  .vs-orb.is-pointing::after { transform: scale(1.35); opacity: 0.5; }
+}
+
+.vs-ai-thinking { display: flex; align-items: center; gap: 10px; color: var(--text-secondary); }
 .vs-sr-only {
   position: absolute;
   width: 1px;

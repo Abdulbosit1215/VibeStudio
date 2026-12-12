@@ -6,6 +6,7 @@ All notable changes to VibeStudio. Versions follow [Semantic Versioning](https:/
 
 ### Added
 - An agent status pill in the top bar: it shows which VibeStudio tool your coding agent is using right now, then fixes to review or notes still waiting. Click it to open the Inbox.
+- A thinking orb: a small glass sphere whose motion shows what the agent is doing (a light band sweeps while it reads, the sphere reshapes while it edits, a ring ripples while it points). It replaces the dot in the status pill and the spinner in AI Studio's chat, and holds still when reduced motion is on. Original work, inspired by animated AI-state orbs; no third-party code.
 - A "Listed on mcpservers.org" badge in the README.
 - A 68-second narrated demo video, linked from the top of the README.
 - The mcprush security grade card (grade A) in the README's Security and privacy section.

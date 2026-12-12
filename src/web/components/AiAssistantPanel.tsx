@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { AgentOrb } from './AgentOrb';
 import {
   AlertCircle,
   ArrowRight,
@@ -1900,12 +1901,9 @@ export const AiAssistantPanel: React.FC<AiAssistantPanelProps> = ({
 
               {chatBusy && (
                 <div className="vs-ai-msg vs-ai-msg-assistant">
-                  <div
-                    className="vs-ai-bubble-assistant"
-                    style={{ display: 'flex', alignItems: 'center', gap: 9, color: 'var(--text-secondary)' }}
-                  >
-                    <Loader2 size={14} className="vs-ai-spin" color="var(--accent-text)" />
-                    <span>Thinking through your design...</span>
+                  <div className="vs-ai-bubble-assistant vs-ai-thinking" role="status">
+                    <AgentOrb mood="thinking" size={18} />
+                    <span>Thinking through your design…</span>
                   </div>
                 </div>
               )}
