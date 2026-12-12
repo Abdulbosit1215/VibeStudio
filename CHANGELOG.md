@@ -7,6 +7,10 @@ All notable changes to VibeStudio. Versions follow [Semantic Versioning](https:/
 ### Added
 - A "Listed on mcpservers.org" badge in the README.
 - A 68-second narrated demo video, linked from the top of the README.
+- The mcprush security grade card (grade A) in the README's Security and privacy section.
+
+### Fixed
+- `vibestudio_open` without a dev URL now clears the previous project's live URL, so the studio shows the new static folder instead of the old site, and new feedback matches it (#4, thanks @stan270).
 
 ## 0.5.3 (2026-12-09)
 

@@ -221,6 +221,10 @@ A twelfth tool, `vibestudio_record_pick`, is hidden from the model and only the 
 - **Site copy safeguards.** Copying a page refuses private, loopback and cloud-metadata addresses, strips scripts and records a permission note. Only copy sites you own or may reuse.
 - **No backend.** Styles, prompts and ratings live in `~/.vibestudio/store/`. Share them with export and import bundles.
 
+An independent review on mcprush grades VibeStudio's security A:
+
+<a href="https://mcprush.com/abdulbosit1215/vibestudio-mcp"><img width="380" height="200" src="https://mcprush.com/badge/vibestudio-mcp/card.svg" alt="VibeStudio MCP on mcprush: security grade A, no sign-in" loading="lazy"></a>
+
 ## Development
 
 Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, checks, and pull request guidance, [SECURITY.md](SECURITY.md) to report a vulnerability privately, and the [Code of Conduct](CODE_OF_CONDUCT.md).
