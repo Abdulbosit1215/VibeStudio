@@ -583,7 +583,8 @@ export const WebStudio: React.FC<WebStudioProps> = ({
         backgroundColor: pageBackground(doc),
         filter: (node) => !(node instanceof Element && node.hasAttribute('data-vibestudio-internal')),
       });
-    } catch {
+    } catch (err) {
+      console.warn('[VibeStudio] Page capture failed:', err);
       return null;
     } finally {
       sendToBridge('vs:hide-overlays', { hidden: false });
@@ -679,10 +680,23 @@ export const WebStudio: React.FC<WebStudioProps> = ({
     return () => window.clearTimeout(afterTimerRef.current);
   }, [afterCaptureRequest, finishAfterCapture]);
 
+  // Leaving the Editor drops a pending after shot here; the App tells the user it was cancelled.
+  // Without this, the settle timer below fired after unmount and reported a false failure.
+  const settleTimerRef = useRef<number | undefined>(undefined);
+  useEffect(
+    () => () => {
+      afterPendingRef.current = null;
+      window.clearTimeout(afterTimerRef.current);
+      window.clearTimeout(settleTimerRef.current);
+    },
+    [],
+  );
+
   const takeAfterShotWhenReady = () => {
     const pending = afterPendingRef.current;
     if (!pending) return;
-    window.setTimeout(async () => {
+    window.clearTimeout(settleTimerRef.current);
+    settleTimerRef.current = window.setTimeout(async () => {
       if (afterPendingRef.current !== pending) return;
       const viewport =
         pending.viewport.width > 0

@@ -508,6 +508,11 @@ try {
   assert.ok(!/[<>=()]/.test(latest.client), 'Agent name is stripped of markup characters');
   assert.ok(!/[<>]/.test(latest.target), 'Target is stripped of markup characters');
   assert.equal(latest.feedbackId, undefined, 'A feedback id that is not a note id is dropped');
+  await fetch(`${base}/api/agent/activity`, json({ tool: 'vibestudio_get_timeline', client: '<>()' }));
+  await fetch(`${base}/api/agent/activity`, json({ tool: 'vibestudio_get_timeline' }));
+  const blank = (await getLog())[0];
+  assert.equal(blank.client, undefined, 'An agent name with nothing left after cleaning counts as unknown');
+  assert.equal(blank.count, 2, 'An unknown agent and a cleaned-away name fold into one line');
 
   // ---- Before/after review ----
   const PNG =

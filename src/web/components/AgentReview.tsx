@@ -28,9 +28,11 @@ export function beforeImage(packet: FeedbackPacket): { url: string; marked: bool
 }
 
 /** Where a note stands in review, for its badge and the "To review" filter. */
-export function reviewState(packet: FeedbackPacket): 'open' | 'reopened' | 'to-review' | 'approved' {
+export function reviewState(packet: FeedbackPacket): 'open' | 'reopened' | 'to-review' | 'approved' | 'resolved' {
   if (packet.status !== 'resolved') return packet.review?.verdict === 'reopened' ? 'reopened' : 'open';
-  return packet.review?.verdict === 'approved' ? 'approved' : 'to-review';
+  if (packet.review?.verdict === 'approved') return 'approved';
+  // You marked it resolved yourself: there is no agent fix waiting for your review.
+  return packet.resolution?.resolvedBy === 'user' ? 'resolved' : 'to-review';
 }
 
 const formatWhen = (iso: string) =>

@@ -138,7 +138,8 @@ export async function runMcpServer(defaultProjectDir?: string): Promise<void> {
   const registerTool = server.registerTool.bind(server);
   server.registerTool = ((name: string, config: unknown, callback: (...args: unknown[]) => unknown) =>
     registerTool(name, config as never, ((...args: unknown[]) => {
-      reportActivity(name, args[0]);
+      const hasInputs = !!(config as { inputSchema?: unknown } | undefined)?.inputSchema;
+      reportActivity(name, hasInputs ? args[0] : undefined);
       return callback(...args);
     }) as never)) as typeof server.registerTool;
 

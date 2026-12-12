@@ -241,6 +241,7 @@ const BADGES: Record<ReturnType<typeof reviewState>, { label: string; tone: stri
   reopened: { label: 'Reopened', tone: 'open' },
   'to-review': { label: 'To review', tone: 'info' },
   approved: { label: 'Approved', tone: 'resolved' },
+  resolved: { label: 'Resolved', tone: 'resolved' },
 };
 
 const EMPTY_TITLES: Record<NoteFilter, string> = {
@@ -423,7 +424,7 @@ export const AgentInboxView: React.FC<AgentInboxProps> = ({
                       <div className="vs-inbox-actions">
                         {resolved ? (
                           <button className="vs-btn vs-btn-primary vs-btn-sm" onClick={() => onReviewingChange(item.id)}>
-                            <SplitSquareHorizontal size={12} aria-hidden /> {state === 'approved' ? 'Before and after' : 'Review fix'}
+                            <SplitSquareHorizontal size={12} aria-hidden /> {state === 'to-review' ? 'Review fix' : 'Before and after'}
                           </button>
                         ) : (
                           <button className="vs-btn vs-btn-primary vs-btn-sm" onClick={() => onCopyPrompt(item)}>

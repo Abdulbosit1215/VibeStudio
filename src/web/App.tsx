@@ -177,6 +177,17 @@ export const App: React.FC = () => {
     [showToast],
   );
 
+  // Leaving the Editor before the after shot is taken cancels it, so the review never stays
+  // busy and the shot does not fire later when the Editor opens again.
+  useEffect(() => {
+    if (!afterCaptureRequest || mode === 'web') return;
+    const id = afterCaptureRequest.id;
+    setAfterCaptureRequest(null);
+    setReviewBusy(false);
+    showToast('After shot cancelled.');
+    setReviewingId((current) => current ?? (mode === 'inbox' ? id : null));
+  }, [afterCaptureRequest, mode, showToast]);
+
   const handleAfterCaptured = useCallback(
     async (
       id: string,

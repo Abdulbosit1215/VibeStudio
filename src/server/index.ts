@@ -547,7 +547,7 @@ export async function startStudioServer(options: StudioServerOptions): Promise<S
     }
     const entry = appendAgentLog(activeRootDir, {
       tool,
-      client: cleanText(client, 40)?.replace(/[^\p{L}\p{N} ._-]/gu, ''),
+      client: cleanText(client, 40)?.replace(/[^\p{L}\p{N} ._-]/gu, '').trim() || undefined,
       target: cleanText(target, 120),
       feedbackId: typeof feedbackId === 'string' && /^fb_[a-z0-9_]{1,40}$/.test(feedbackId) ? feedbackId : undefined,
     });
