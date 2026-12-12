@@ -11,7 +11,7 @@ All notable changes to VibeStudio. Versions follow [Semantic Versioning](https:/
 - An activity log in the Agent Inbox: every VibeStudio tool your agent called in this project, newest first and grouped by day, with the note or element it was about. Repeated calls fold into one line ("×3"), and **Open note** jumps to the note. Saved in `.vibestudio/agent-log.json` (last 200 entries) and can be cleared.
 - A "Listed on mcpservers.org" badge in the README.
 - A 68-second narrated demo video, linked from the top of the README.
-- The mcprush security grade card (grade A) in the README's Security and privacy section.
+- The mcprush security grade card (grade A) in the README's Security and privacy section, and the small mcprush badge in the badge row at the top.
 
 ### Fixed
 - The top bar's agent pill could slide over the workspace tabs on mid-size screens. It now stays in its column, shortens its label, and truncates last.
