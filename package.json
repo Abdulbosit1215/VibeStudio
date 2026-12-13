@@ -1,6 +1,6 @@
 {
   "name": "vibestudio-mcp",
-  "version": "0.5.5",
+  "version": "0.5.6",
   "description": "Universal visual studio (Figma-like web inspector + Premiere-like multi-track video/audio NLE) and one-click MCP feedback bridge for any coding agent.",
   "mcpName": "io.github.Abdulbosit1215/vibestudio",
   "keywords": [
@@ -64,7 +64,7 @@
   "devDependencies": {
     "@types/cors": "^2.8.18",
     "@types/express": "^5.0.2",
-    "@types/multer": "^1.4.12",
+    "@types/multer": "^2.3.0",
     "@types/node": "^22.15.0",
     "@types/react": "^19.1.2",
     "@types/react-dom": "^19.1.2",

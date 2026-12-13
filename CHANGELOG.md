@@ -2,7 +2,7 @@
 
 All notable changes to VibeStudio. Versions follow [Semantic Versioning](https://semver.org); each one is also on the [Releases](https://github.com/Abdulbosit1215/VibeStudio/releases) page.
 
-## Unreleased
+## 0.5.6 (2026-12-13)
 
 ### Changed
 - Clearer MCP tool descriptions: `vibestudio_record_pick` now says it is for the picker view only, points agents to `vibestudio_get_picks`, and describes each parameter. `vibestudio_status` and `vibestudio_open` say more about what they return and when to call them, and `vibestudio_open` says that leaving out `devUrl` clears the previous dev server.
