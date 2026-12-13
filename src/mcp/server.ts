@@ -148,7 +148,10 @@ export async function runMcpServer(defaultProjectDir?: string): Promise<void> {
     {
       title: 'VibeStudio status',
       description:
-        'Counts for the VibeStudio project: root folder, studio URL (null if no studio runs), open and total feedback, staged visual edits, timeline size. Call it first. Counts only: use vibestudio_get_feedback for the items. openFeedbackCount includes in_progress.',
+        'Returns a snapshot of the VibeStudio project: root folder, project name and type, studio URL (null when no studio is running), open and total feedback counts, staged visual edits, and timeline clip, track and duration counts. ' +
+        'Call it first in a session to see whether a studio is running and whether there is work waiting. ' +
+        'It returns counts only: use vibestudio_get_feedback to list feedback items and vibestudio_get_visual_edits for the edits themselves. ' +
+        'openFeedbackCount includes items that are in_progress. Reads files only and changes nothing.',
       inputSchema: {
         projectDir: z
           .string()
@@ -197,7 +200,11 @@ export async function runMcpServer(defaultProjectDir?: string): Promise<void> {
     {
       title: 'Open project in VibeStudio',
       description:
-        'Point VibeStudio at a project folder (absolute path) and return the URL for the user. Switches a studio already running on the port, or starts one inside this MCP process (it stops with the agent session). Skip it when vibestudio_status already shows a studioUrl for this project.',
+        'Opens a project folder in the VibeStudio studio and returns the studio URL to give the user. ' +
+        'If a studio is already running on the port, it switches that studio to this project; otherwise it starts one inside this MCP process, which stops when the agent session ends. ' +
+        'Skip this when vibestudio_status already shows a studioUrl for the same project. ' +
+        'Pass devUrl to preview a running dev server; leave it out for plain static files, which also clears any dev URL left from the project the studio showed before. ' +
+        'It serves the studio on 127.0.0.1 only and never changes project files. Calling it again with the same folder and devUrl returns the same URL.',
       inputSchema: {
         projectDir: z
           .string()
@@ -205,7 +212,7 @@ export async function runMcpServer(defaultProjectDir?: string): Promise<void> {
         devUrl: z
           .string()
           .optional()
-          .describe('URL of a running dev server to preview, e.g. http://localhost:5173. Omit for plain static files.'),
+          .describe('URL of a dev server running on this computer, e.g. http://localhost:5173, on a different port than the studio. Leave out for plain static files; leaving it out also clears the previous dev URL.'),
         port: z.number().int().min(1024).max(65535).optional().describe('Studio HTTP port (default 4177).'),
       },
       annotations: {
@@ -730,14 +737,34 @@ export async function runMcpServer(defaultProjectDir?: string): Promise<void> {
     server,
     'vibestudio_record_pick',
     {
-      title: 'Record a component pick',
-      description: 'Used by the component picker view to save the user\'s pick.',
+      title: 'Record a component pick (picker view only)',
+      description:
+        'Saves one choice the user made in the inline component picker, or returns the current pick state when component or variant is left out. ' +
+        'Only the picker view calls this tool; it is hidden from the model in clients that support MCP Apps. ' +
+        'Agents should not call it: to record picks from a chat reply, call vibestudio_get_picks with set, and to read picks, call vibestudio_get_picks. ' +
+        'Writes .vibestudio/picks.json in the project folder; saving the same pick again leaves the picks the same. ' +
+        'Returns "N of M picked" plus the target, theme, requested components and picks so far. Fails for an unknown component or variant, and when reading before vibestudio_pick_components has run for this project.',
       inputSchema: {
-        component: componentId.optional(),
-        variant: z.string().max(24).optional(),
-        projectDir: z.string().optional(),
+        component: componentId
+          .optional()
+          .describe('Component the user picked for, one of the ids requested by vibestudio_pick_components, e.g. "button". Leave out with variant to read the current state.'),
+        variant: z
+          .string()
+          .max(24)
+          .optional()
+          .describe('Variant id the user chose for that component, e.g. "outline". Give it together with component; with only one of the two, the tool just reads the current state.'),
+        projectDir: z
+          .string()
+          .optional()
+          .describe('Absolute project folder. Defaults to the active VibeStudio session.'),
       },
-      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+      annotations: {
+        title: 'Record a component pick (picker view only)',
+        readOnlyHint: false,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: false,
+      },
       _meta: { ui: { resourceUri: COMPONENTS_URI, visibility: ['app'] } },
     },
     async ({ component, variant, projectDir }) => {
