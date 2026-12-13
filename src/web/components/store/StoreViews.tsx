@@ -5,7 +5,6 @@ import {
   ExternalLink,
   Eye,
   FolderPlus,
-  Github,
   Pencil,
   Plus,
   RefreshCw,
@@ -15,6 +14,7 @@ import {
   Upload,
   X,
 } from 'lucide-react';
+import { GithubIcon } from '../GithubIcon';
 import type {
   BackgroundData,
   BackgroundKind,
@@ -837,7 +837,7 @@ export const SpecGallery: React.FC<{
             <article key={item.id} className="st-card">
               {ref ? (
                 <div className="st-ref-head">
-                  <Github size={18} />
+                  <GithubIcon size={18} />
                   <span>{item.attribution?.split(' · ')[0]}</span>
                 </div>
               ) : (
@@ -1156,7 +1156,7 @@ export const AiSkillsView: React.FC<{ a: StoreActions; legacy?: React.ReactNode 
           const linked = sourceFor(url);
           return (
             <div key={s.id} className="st-source">
-              <Github size={16} />
+              <GithubIcon size={16} />
               <div>
                 <b>{s.title}</b>
                 <small>
@@ -1173,7 +1173,7 @@ export const AiSkillsView: React.FC<{ a: StoreActions; legacy?: React.ReactNode 
           .filter((s) => !builtinSources.some((b) => String((b.data as { repoUrl?: string }).repoUrl).toLowerCase() === s.url.toLowerCase()))
           .map((s) => (
             <div key={s.id} className="st-source">
-              <Github size={16} />
+              <GithubIcon size={16} />
               <div>
                 <b>
                   {s.owner}/{s.repo}
@@ -1408,7 +1408,7 @@ export const LibraryView: React.FC<{ a: StoreActions }> = ({ a }) => {
             ))}
           </select>
           <button type="submit" className="st-btn primary" disabled={busy !== null}>
-            <Github size={13} /> {busy === 'add' ? 'Importing…' : 'Add source'}
+            <GithubIcon size={13} /> {busy === 'add' ? 'Importing…' : 'Add source'}
           </button>
         </form>
         <p className="st-note">Skills repos (SKILL.md) are detected automatically. Awesome-lists become one item per link, grouped by section. Each item keeps the repo's license and a link back.</p>
