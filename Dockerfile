@@ -11,7 +11,7 @@
 #   docker run -i --rm -v "$PWD:/project" vibestudio-mcp mcp --project /project
 
 # Build stage: compile the server, CLI, studio UI and the MCP Apps view.
-FROM node:22-alpine AS build
+FROM node:26-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --ignore-scripts
@@ -19,7 +19,7 @@ COPY . .
 RUN npm run build
 
 # Runtime stage: production dependencies, the build output and the agent skills only.
-FROM node:22-alpine
+FROM node:26-alpine
 ENV NODE_ENV=production
 WORKDIR /app
 COPY package.json package-lock.json ./
