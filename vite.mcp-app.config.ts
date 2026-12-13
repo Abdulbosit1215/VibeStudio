@@ -6,10 +6,10 @@ import path from 'node:path';
 // (ui://vibestudio/components.html) that hosts render inline in the chat.
 export default defineConfig({
   plugins: [viteSingleFile()],
-  root: path.resolve(__dirname, 'src/mcp-app'),
+  root: path.resolve(import.meta.dirname, 'src/mcp-app'),
   build: {
-    outDir: path.resolve(__dirname, 'dist/mcp-app'),
+    outDir: path.resolve(import.meta.dirname, 'dist/mcp-app'),
     emptyOutDir: true,
-    rollupOptions: { input: path.resolve(__dirname, 'src/mcp-app/components.html') },
+    rollupOptions: { input: path.resolve(import.meta.dirname, 'src/mcp-app/components.html') },
   },
 });
