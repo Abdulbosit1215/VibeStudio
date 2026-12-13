@@ -742,8 +742,8 @@ export async function runMcpServer(defaultProjectDir?: string): Promise<void> {
         'Saves one choice the user made in the inline component picker, or returns the current pick state when component or variant is left out. ' +
         'Only the picker view calls this tool; it is hidden from the model in clients that support MCP Apps. ' +
         'Agents should not call it: to record picks from a chat reply, call vibestudio_get_picks with set, and to read picks, call vibestudio_get_picks. ' +
-        'Writes .vibestudio/picks.json in the project folder; saving the same pick twice changes nothing. ' +
-        'Returns "N of M picked" plus the target, theme, requested components and picks so far. Fails if vibestudio_pick_components has not run for this project.',
+        'Writes .vibestudio/picks.json in the project folder; saving the same pick again leaves the picks the same. ' +
+        'Returns "N of M picked" plus the target, theme, requested components and picks so far. Fails for an unknown component or variant, and when reading before vibestudio_pick_components has run for this project.',
       inputSchema: {
         component: componentId
           .optional()
@@ -752,7 +752,7 @@ export async function runMcpServer(defaultProjectDir?: string): Promise<void> {
           .string()
           .max(24)
           .optional()
-          .describe('Variant id the user chose for that component, e.g. "outline". Must be given together with component.'),
+          .describe('Variant id the user chose for that component, e.g. "outline". Give it together with component; with only one of the two, the tool just reads the current state.'),
         projectDir: z
           .string()
           .optional()
