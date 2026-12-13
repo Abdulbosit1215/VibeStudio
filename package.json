@@ -40,7 +40,8 @@
     "build:server": "tsc -p tsconfig.json && node -e \"require('fs').cpSync('src/server/data','dist/server/data',{recursive:true})\"",
     "build": "npm run build:server && npm run build:web && npm run build:app",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.web.json --noEmit",
-    "test": "npm run build && node tests/e2e.mjs && node tests/store-secrets.mjs && node tests/bridge-styles.mjs && node scripts/mcp-smoke.mjs",
+    "test": "npm run build && npm run test:built",
+    "test:built": "node tests/e2e.mjs && node tests/store-secrets.mjs && node tests/bridge-styles.mjs && node scripts/mcp-smoke.mjs",
     "test:e2e": "node tests/e2e.mjs && node tests/store-secrets.mjs",
     "secrets:check": "node scripts/check-secrets.mjs",
     "prepare": "git config core.hooksPath .githooks || true"
@@ -69,10 +70,10 @@
     "@types/react": "^19.1.2",
     "@types/react-dom": "^19.1.2",
     "@types/ws": "^8.18.1",
-    "@vitejs/plugin-react": "^4.5.0",
+    "@vitejs/plugin-react": "^6.3.1",
     "tsx": "^4.19.4",
     "typescript": "^5.8.3",
-    "vite": "^6.3.5",
+    "vite": "^8.4.2",
     "vite-plugin-singlefile": "^2.3.4"
   },
   "repository": {
