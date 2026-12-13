@@ -4,6 +4,13 @@ All notable changes to VibeStudio. Versions follow [Semantic Versioning](https:/
 
 ## Unreleased
 
+### Changed
+- Clearer MCP tool descriptions: `vibestudio_record_pick` now says it is for the picker view only, points agents to `vibestudio_get_picks`, and describes each parameter. `vibestudio_status` and `vibestudio_open` say more about what they return and when to call them, and `vibestudio_open` says that leaving out `devUrl` clears the previous dev server.
+
+### Added
+- Dependabot checks for npm packages, GitHub Actions and the Docker base image, weekly.
+- A CodeQL workflow that scans the JavaScript and TypeScript code on every push and pull request to main, and weekly.
+
 ### Fixed
 - After a screen-size switch, **Show my agent** sent the selected element's styles from the previous size (for example a Desktop font size with a Phone screenshot), and the Customize drawer kept showing them. The page now reports the element's styles again whenever the preview is resized, and a capture reads them once more, so the screenshot and the style summary describe the same breakpoint (#6, thanks @stan270).
 
